@@ -1,0 +1,10 @@
+<tr data-ref="<%= b.ref %>" tabindex="0" class="row-link">
+  <td class="mono"><%= b.ref %><% if (b.source === 'website') { %> <span class="src" title="Website">web</span><% } %></td>
+  <td><%= serviceLabel(b) %></td>
+  <td><%= b.customer ? b.customer.name : '—' %></td>
+  <td class="nowrap"><% if (typeof showDay !== 'undefined' && showDay) { %><%= day(b.pickupAt) %> <% } %><span class="mono"><%= time(b.pickupAt) %></span></td>
+  <td><%= b.driver ? shortName(b.driver.name) : '—' %></td>
+  <td><%= b.vehicle || '—' %></td>
+  <td><%- pill('status', b.status) %></td>
+  <td class="num mono"><%= omr(b.amount) %></td>
+</tr>

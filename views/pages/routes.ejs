@@ -1,0 +1,46 @@
+<%- include('../partials/head') %>
+<section class="kpis">
+  <%- include('../partials/kpi', { i: 0, ic: 'navigation', label: t('v2.routes.kRoutes'), value: r.kpi.routes, delta: null, sub: t('v2.routes.kLive', { n: r.kpi.live }) }) %>
+  <%- include('../partials/kpi', { i: 1, ic: 'route', label: t('v2.routes.kTrips'), value: r.kpi.trips, delta: null, sub: '' }) %>
+  <%- include('../partials/kpi', { i: 2, ic: 'wallet', label: t('v2.routes.kRevenue'), value: 'OMR ' + omr0(r.kpi.revenue), delta: null, sub: '' }) %>
+  <%- include('../partials/kpi', { i: 3, ic: 'clock', label: t('pricing.perKm'), value: pricing.transfer.map(function(c){ return c.perKm.toFixed(2) }).join(' · '), delta: null, sub: pricing.transfer.map(function(c){ return L(c.name) }).join(' · ') }) %>
+</section>
+
+<section class="card card--flush reveal" style="--d:2">
+  <div class="card__head card__head--pad"><h2><%= t('v2.routes.title') %></h2><p class="muted small"><%= t('v2.routes.sub') %></p></div>
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <thead><tr><th><%= t('v2.routes.route') %></th><th class="num"><%= t('v2.routes.km') %></th><th class="num"><%= t('v2.routes.time') %></th>
+        <% pricing.transfer.forEach(function(c){ %><th class="num"><%= L(c.name) %></th><% }) %>
+        <th class="num"><%= t('v2.routes.trips') %></th><th><%= t('pricing.state') %></th></tr></thead>
+      <tbody>
+        <% r.list.forEach(function(x){ %>
+          <tr>
+            <td><strong><%= x.from %></strong> <span class="muted"><%= dir === 'rtl' ? '←' : '→' %></span> <strong><%= x.to %></strong></td>
+            <td class="num mono"><%= x.km %></td>
+            <td class="num mono"><%= x.hours %> h</td>
+            <% pricing.transfer.forEach(function(c){ %><td class="num mono"><%= omr((x.prices || {})[c.id] || 0) %></td><% }) %>
+            <td class="num mono"><%= x.trips %></td>
+            <td><label class="switch"><input type="checkbox" <%= x.live ? 'checked' : '' %> data-v2-toggle="/api/routes/<%= x.id %>"><span class="switch__ui"></span><span class="switch__on"><%= t('pricing.liveOn') %></span><span class="switch__off"><%= t('pricing.paused') %></span></label></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card reveal" style="--d:3">
+  <div class="card__head"><h2><%= t('v2.routes.add') %></h2></div>
+  <form class="form-grid form-grid--4" data-v2-form="/api/routes" data-done="<%= t('v2.saved') %>" novalidate>
+    <label class="f"><span><%= t('v2.routes.from') %></span><input name="from" value="Muscat" required></label>
+    <label class="f"><span><%= t('v2.routes.to') %></span><input name="to" required placeholder="Ibri"></label>
+    <label class="f"><span><%= t('v2.routes.km') %></span><input name="km" type="number" min="1" required dir="ltr" data-km></label>
+    <label class="f"><span><%= t('v2.routes.time') %></span><input name="hours" type="number" min="0" step="0.1" dir="ltr"></label>
+    <% pricing.transfer.forEach(function(c){ %>
+      <label class="f"><span><%= L(c.name) %> (OMR)</span><input name="<%= c.id %>" type="number" min="0" step="0.5" required dir="ltr" data-perkm="<%= c.perKm %>"></label>
+    <% }) %>
+    <div class="f f--end"><button class="btn btn--ink" type="submit"><%- icon('plus', 16) %><span><%= t('v2.routes.add') %></span></button></div>
+  </form>
+  <p class="muted small mt8"><%= t('v2.routes.hint') %></p>
+</section>
+<%- include('../partials/foot') %>

@@ -1,0 +1,7 @@
+<div class="kpi reveal" style="--d:<%= i %>">
+  <p class="kpi__label"><%- icon(ic, 15) %><%= label %></p>
+  <p class="kpi__value mono"><%- value %></p>
+  <% if (typeof delta !== 'undefined' && delta !== null) { %>
+    <p class="delta <%= delta >= 0 ? 'delta--up' : 'delta--down' %>"><%- icon(delta >= 0 ? 'arrow-up' : 'arrow-down', 12) %><%= Math.abs(delta) %>% <span><%= t('overview.vsYesterday') %></span></p>
+  <% } else if (typeof sub !== 'undefined' && sub) { %><p class="kpi__sub"><%= sub %></p><% } %>
+</div>

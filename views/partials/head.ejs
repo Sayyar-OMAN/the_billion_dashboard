@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="<%= lang %>" dir="<%= dir %>">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title><%= nav ? t('nav.' + nav) + ' — ' : '' %>The Billion Control v2</title>
+  <meta name="theme-color" content="#0F1319">
+  <link rel="icon" type="image/svg+xml" href="/brand/tbp-mark-ink.svg">
+  <link rel="preload" href="/fonts/<%= lang === 'ar' ? 'ibm-plex-sans-arabic-arabic-400-normal' : 'ibm-plex-sans-latin-400-normal' %>.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/css/fonts.css">
+  <link rel="stylesheet" href="/css/app.css">
+  <link rel="stylesheet" href="/css/v2.css">
+</head>
+<body>
+<div class="shell" data-shell>
+  <aside class="side" data-side>
+    <div class="side__top">
+      <a class="side__logo" href="/" aria-label="The Billion Control">
+        <img class="side__full" src="/brand/tbp-logo-ink.svg" alt="The Billion" width="132" height="31">
+        <img class="side__mark" src="/brand/tbp-mark-ink.svg" alt="" width="30" height="30">
+      </a>
+      <button class="iconbtn side__collapse" type="button" data-collapse aria-label="<%= t('app.collapse') %>"><%- icon('panel-left', 18, 'flip') %></button>
+    </div>
+    <nav class="side__nav" aria-label="Main">
+      <% [['overview','layout-grid','/'],['bookings','list-ordered','/bookings'],['dispatch','route','/dispatch'],['fleet','car','/fleet'],['drivers','users','/drivers'],['@business'],['customers','user','/customers'],['accounts','building-2','/accounts'],['promos','receipt','/promos'],['payments','wallet','/payments'],['messages','send','/messages'],['@setup'],['pricing','tags','/pricing'],['routes','navigation','/routes'],['settings','sliders-horizontal','/settings']].forEach(function(n){ if (n[0][0] === '@') { %><p class="side__group"><%= t('v2.group.' + n[0].slice(1)) %></p><% return; } %>
+        <a href="<%= n[2] %>" class="<%= nav === n[0] ? 'is-active' : '' %>" <%= nav === n[0] ? 'aria-current=page' : '' %> title="<%= t('nav.' + n[0]) %>">
+          <%- icon(n[1], 18) %><span><%= t('nav.' + n[0]) %></span>
+          <% if (badges[n[0]]) { %><b class="badge" data-badge="<%= n[0] %>"><%= badges[n[0]] %></b><% } %>
+        </a>
+      <% }) %>
+    </nav>
+    <div class="side__foot">
+      <a class="side__lang" href="/lang/<%= lang === 'ar' ? 'en' : 'ar' %>"><%- icon('globe', 16) %><span><%= t('app.lang') %></span></a>
+      <% if (user) { %>
+      <div class="me">
+        <span class="avatar avatar--ink"><%= initials(user.name) %></span>
+        <span class="me__txt"><strong><%= user.name %></strong><small><%= user.email %></small></span>
+        <form method="post" action="/logout"><button class="iconbtn" type="submit" title="<%= t('app.logout') %>" aria-label="<%= t('app.logout') %>"><%- icon('log-out', 16, 'flip') %></button></form>
+      </div>
+      <% } %>
+    </div>
+  </aside>
+  <div class="scrim" data-scrim></div>
+
+  <div class="main">
+    <header class="top">
+      <button class="iconbtn top__menu" type="button" data-menu aria-label="<%= t('app.menu') %>"><%- icon('menu', 20) %></button>
+      <h1 class="top__title"><%= nav ? t('nav.' + nav) : '' %></h1>
+      <button class="search" type="button" data-palette-open>
+        <%- icon('search', 16) %><span><%= t('app.search') %></span><kbd>⌘K</kbd>
+      </button>
+      <div class="top__end">
+        <span class="chip"><span class="livedot" title="<%= t('app.live') %>"></span><%- icon('calendar', 15) %><%= todayLabel %></span>
+        <%- typeof actions !== 'undefined' ? actions : '' %>
+        <button class="btn btn--ink" type="button" data-new-booking><%- icon('plus', 16) %><span><%= t('app.newBooking') %></span></button>
+      </div>
+    </header>
+    <main class="content" id="main">

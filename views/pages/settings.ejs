@@ -1,0 +1,26 @@
+<%- include('../partials/head') %>
+<div class="grid2">
+  <section class="card reveal">
+    <div class="card__head"><h2><%= t('v2.settings.password') %></h2></div>
+    <form class="form-grid" data-password-form novalidate>
+      <label class="f f--full"><span><%= t('v2.settings.current') %></span><input name="current" type="password" autocomplete="current-password" required></label>
+      <label class="f"><span><%= t('v2.settings.new') %></span><input name="next" type="password" autocomplete="new-password" minlength="10" required></label>
+      <label class="f"><span><%= t('v2.settings.confirm') %></span><input name="confirm" type="password" autocomplete="new-password" minlength="10" required></label>
+      <p class="muted small f--full"><%= t('v2.settings.rule') %></p>
+      <p class="form-error f--full" data-error hidden></p>
+      <div class="f f--full"><button class="btn btn--ink" type="submit"><%= t('common.save') %></button></div>
+    </form>
+  </section>
+  <section class="card reveal" style="--d:1">
+    <div class="card__head"><h2><%= t('v2.settings.system') %></h2></div>
+    <div class="lines">
+      <div><span><%= t('v2.settings.signedIn') %></span><span><%= user.email %></span></div>
+      <div><span><%= t('v2.settings.share') %></span><span class="mono"><%= Math.round(cfg.driverShare * 100) %>%</span></div>
+      <div><span><%= t('v2.settings.vat') %></span><span class="mono"><%= Math.round(cfg.vatRate * 100) %>%</span></div>
+      <div><span><%= t('v2.settings.sync') %></span><span><%= cfg.website.url ? cfg.website.url : t('v2.settings.syncOff') %></span></div>
+      <div><span><%= t('v2.settings.timezone') %></span><span><%= cfg.timezone %></span></div>
+    </div>
+    <p class="muted small" style="margin-top:12px"><%= t('v2.settings.configNote') %></p>
+  </section>
+</div>
+<%- include('../partials/foot') %>

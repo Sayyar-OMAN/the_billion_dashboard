@@ -1,0 +1,29 @@
+<%- include('../partials/head', { actions: '<a class="btn btn--line" href="/export/payments.csv">' + icon('download', 16) + '<span>' + t('payments.export') + '</span></a><button class="btn btn--line" type="button" data-pay-drivers data-amount="' + omr(p.kpi.dueDrivers) + '"' + (p.kpi.dueDrivers ? '' : ' disabled') + '>' + icon('banknote', 16) + '<span>' + t('payments.payDrivers') + '</span></button>' }) %>
+<section class="kpis">
+  <%- include('../partials/kpi', { i: 0, ic: 'wallet', label: t('payments.collected'), value: 'OMR ' + omr0(p.kpi.collected), delta: null, sub: '' }) %>
+  <%- include('../partials/kpi', { i: 1, ic: 'clock', label: t('payments.pending'), value: 'OMR ' + omr0(p.kpi.pending), delta: null, sub: '' }) %>
+  <%- include('../partials/kpi', { i: 2, ic: 'shield-check', label: t('payments.deposits'), value: 'OMR ' + omr0(p.kpi.deposits), delta: null, sub: '' }) %>
+  <%- include('../partials/kpi', { i: 3, ic: 'banknote', label: t('payments.due'), value: 'OMR ' + omr0(p.kpi.dueDrivers), delta: null, sub: t('payments.dueSub', { n: p.kpi.owedCount }) }) %>
+</section>
+<section class="card card--flush reveal" style="--d:2">
+  <div class="card__head card__head--pad"><h2><%= t('payments.tx') %></h2></div>
+  <div class="tbl-wrap">
+    <table class="tbl">
+      <thead><tr><th><%= t('col.booking') %></th><th><%= t('col.customer') %></th><th><%= t('col.service') %></th><th><%= t('col.method') %></th><th><%= t('col.date') %></th><th><%= t('col.status') %></th><th class="num"><%= t('col.amount') %></th></tr></thead>
+      <tbody>
+        <% p.tx.slice(0, 150).forEach(function(b){ %>
+          <tr class="row-link" tabindex="0" data-ref="<%= b.ref %>">
+            <td class="mono"><%= b.ref %></td>
+            <td><%= b.customer ? b.customer.name : '—' %></td>
+            <td><%= serviceLabel(b) %></td>
+            <td><span class="method"><%- icon(b.method === 'invoice' ? 'file-text' : b.method === 'cash' ? 'banknote' : 'credit-card', 14) %><%= t('method.' + b.method) %><%= b.card ? ' •• ' + b.card : '' %></span></td>
+            <td class="small nowrap"><%= date(b.pickupAt) %></td>
+            <td><%- pill('pay', b.payStatus) %></td>
+            <td class="num mono <%= b.payStatus === 'refunded' ? 'refund' : '' %>"><%= b.payStatus === 'refunded' ? '−' + omr(b.refund || 0) : omr(b.amount) %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</section>
+<%- include('../partials/foot') %>

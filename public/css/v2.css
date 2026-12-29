@@ -1,0 +1,96 @@
+/* =========================================================================
+   The Billion Control — v2 look, matching the Blacklane-style website v2
+   Same palette (Ink · White · Champagne). Serif page titles, pill buttons,
+   softer cream surfaces and rounder cards.
+   ========================================================================= */
+@font-face{font-family:'Cormorant Garamond';font-style:normal;font-weight:500;font-display:swap;src:url(/fonts/cormorant-garamond-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F;}
+:root { --bg: #F8F6F2; --stone-2: #F3F0EA; --r-lg: 18px; --serif: 'Cormorant Garamond', Georgia, serif; --champ-bg: #EFE7DC; }
+
+/* page title in serif, like the website */
+.top { background: rgba(248, 246, 242, .85); }
+.top__title { font-family: var(--serif); font-size: 30px; font-weight: 500; letter-spacing: -.01em; }
+[lang="ar"] .top__title { font-family: var(--font); font-size: 22px; }
+
+/* pill buttons and search */
+.btn { border-radius: 999px; padding-inline: 16px; }
+.btn--sm { padding-inline: 12px; }
+.search { border-radius: 999px !important; }
+.chip { border-radius: 999px; }
+.filter { border-radius: 999px; }
+
+/* sidebar: cream, champagne active marker as a pill */
+.side { background: #F1EDE6; }
+.side__nav a { border-radius: 999px; }
+.side__nav a.is-active::before { display: none; }
+.side__nav a.is-active { box-shadow: 0 6px 18px -10px rgba(15, 19, 25, .25); }
+.side__nav a.is-active .ic { color: var(--champ); }
+.side__group { margin: 14px 12px 4px; font-size: 11.5px; color: var(--mute-2); white-space: nowrap; }
+.shell.is-mini .side__group { opacity: 0; height: 0; margin: 6px 0; overflow: hidden; }
+
+/* cards and KPIs */
+.card, .kpi { border-color: transparent; box-shadow: 0 1px 2px rgba(15, 19, 25, .03), 0 10px 30px -18px rgba(15, 19, 25, .18); }
+.kpi__value { font-size: 24px; }
+.kpis--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.tbl th { font-family: var(--font); font-size: 12px; letter-spacing: 0; text-transform: none; }
+.pill { border-radius: 999px; }
+.modal__card { border-radius: 22px; }
+.f input, .f select { border-radius: 12px; }
+
+/* v2 pages */
+.card__head--pad { flex-wrap: wrap; }
+.form-grid--4 { grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: end; }
+.f--end { display: flex; align-items: end; }
+.f--end .btn { height: 40px; width: 100%; }
+.mt8 { margin-top: 10px; }
+.code { display: inline-block; padding: 3px 10px; border-radius: 8px; background: var(--champ-bg); font-weight: 500; letter-spacing: .04em; }
+.pill--promo-active { background: var(--good-bg); color: var(--good); }
+.pill--promo-paused { background: var(--stone); color: var(--mute); }
+.pill--promo-expired, .pill--promo-full { background: var(--warn-bg); color: var(--warn); }
+.meter { display: inline-block; vertical-align: middle; width: 80px; height: 6px; border-radius: 999px; background: var(--stone); overflow: hidden; }
+.meter span { display: block; height: 100%; width: var(--w); background: var(--champ); border-radius: inherit; }
+
+@media (max-width: 1100px) { .form-grid--4 { grid-template-columns: 1fr 1fr; } .kpis--3 { grid-template-columns: 1fr; } }
+
+/* ---------- fleet photos ---------- */
+.carcard { padding-top: 0; overflow: hidden; }
+.carcard__img { position: relative; margin: 0 -20px; aspect-ratio: 16 / 9; background: var(--stone); overflow: hidden; }
+.carcard__img img { width: 100%; height: 100%; object-fit: cover; transition: transform .8s var(--ease-out); }
+.carcard:hover .carcard__img img { transform: scale(1.04); }
+.carcard__photo { position: absolute; inset-inline-end: 10px; bottom: 10px; display: inline-flex; align-items: center; gap: 6px; height: 32px; padding-inline: 12px; border: 0; border-radius: 999px; background: rgba(255,255,255,.92); color: var(--ink); font-size: 12.5px; font-weight: 500; opacity: 0; transform: translateY(4px); transition: opacity .2s, transform .2s; box-shadow: 0 6px 16px -8px rgba(15,19,25,.4); }
+.carcard:hover .carcard__photo, .carcard__photo:focus-visible { opacity: 1; transform: none; }
+@media (hover: none) { .carcard__photo { opacity: 1; transform: none; } }
+.carcard__photo.is-busy { opacity: .6; pointer-events: none; }
+.carcard__tools { display: inline-flex; align-items: center; gap: 4px; }
+.photopick { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 16 / 7; border: 1.5px dashed #cfc8bb; border-radius: 16px; background: var(--stone-2); color: var(--mute); overflow: hidden; cursor: pointer; }
+.photopick:hover { border-color: var(--champ); color: var(--ink); }
+.photopick img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.photopick span { display: grid; justify-items: center; gap: 4px; text-align: center; padding: 12px; }
+.photopick strong { font-weight: 500; color: var(--ink); }
+.photopick small { font-size: 12px; }
+.thumb { width: 44px; height: 30px; border-radius: 6px; object-fit: cover; flex: none; background: var(--stone); }
+
+/* drawer: car + trip steps */
+.drcar { display: flex; align-items: center; gap: 12px; margin-top: 10px; padding: 8px; border-radius: 12px; background: var(--stone-2); }
+.drcar img { width: 72px; height: 48px; border-radius: 8px; object-fit: cover; }
+.drcar div { display: grid; }
+.drcar small { color: var(--mute); }
+.steps2 { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 6px; }
+.steps2 li { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; color: var(--mute-2); padding-inline-start: 18px; position: relative; }
+.steps2 li::before { content: ''; position: absolute; inset-inline-start: 2px; top: 6px; width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid #cfcfcc; }
+.steps2 li.is-done { color: var(--ink); }
+.steps2 li.is-done::before { background: var(--champ); border-color: var(--champ); }
+
+/* messages */
+.inbox { display: grid; }
+.msg { padding: 16px 20px; border-top: 1px solid var(--line-2); display: grid; gap: 8px; }
+.msg.is-done { opacity: .6; }
+.msg__head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+.msg__body { white-space: pre-line; line-height: 1.55; }
+.msg__tags { display: flex; gap: 6px; flex-wrap: wrap; }
+.msg__foot { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.msg__foot .switch { margin-inline-start: auto; }
+.empty { padding: 28px 20px; color: var(--mute); }
+
+/* Google map on Dispatch */
+.map--google { height: 300px; }
+.gmap { position: absolute; inset: 0; display: grid; place-items: center; color: var(--mute); font-size: 13px; }

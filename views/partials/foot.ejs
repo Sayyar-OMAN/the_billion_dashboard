@@ -1,0 +1,70 @@
+    </main>
+  </div>
+</div>
+
+<!-- Drawer (booking details) -->
+<div class="drawer" data-drawer aria-hidden="true">
+  <div class="drawer__scrim" data-drawer-close></div>
+  <aside class="drawer__panel" role="dialog" aria-modal="true" aria-label="<%= t('col.booking') %>" data-drawer-body></aside>
+</div>
+
+<!-- Command palette -->
+<div class="palette" data-palette hidden>
+  <div class="palette__scrim" data-palette-close></div>
+  <div class="palette__box" role="dialog" aria-modal="true" aria-label="<%= t('app.search') %>">
+    <label class="palette__input"><%- icon('search', 18) %><input type="search" placeholder="<%= t('app.search') %>" autocomplete="off" data-palette-input><kbd>Esc</kbd></label>
+    <div class="palette__list" data-palette-list>
+      <p class="palette__label"><%= t('palette.go') %></p>
+      <% [['overview','layout-grid','/'],['bookings','list-ordered','/bookings'],['dispatch','route','/dispatch'],['fleet','car','/fleet'],['drivers','users','/drivers'],['customers','user','/customers'],['accounts','building-2','/accounts'],['promos','receipt','/promos'],['payments','wallet','/payments'],['messages','send','/messages'],['pricing','tags','/pricing'],['routes','navigation','/routes'],['settings','sliders-horizontal','/settings']].forEach(function(n){ %>
+        <a class="palette__item" href="<%= n[2] %>"><%- icon(n[1], 16) %><span><%= t('nav.' + n[0]) %></span></a>
+      <% }) %>
+    </div>
+  </div>
+</div>
+
+<!-- New booking -->
+<dialog class="modal" data-new-dialog aria-labelledby="nb-title">
+  <form class="modal__card" novalidate data-new-form>
+    <div class="modal__head"><h2 id="nb-title"><%= t('newBooking.title') %></h2><button class="iconbtn" type="button" data-close aria-label="<%= t('common.close') %>"><%- icon('x', 18) %></button></div>
+    <div class="form-grid">
+      <label class="f f--full"><span><%= t('newBooking.service') %></span>
+        <select name="service" data-nb-service>
+          <% ['transfer','hourly','city','airport','rental'].forEach(function(s){ %><option value="<%= s %>"><%= t('serviceType.' + s) %></option><% }) %>
+        </select></label>
+      <label class="f" data-nb="class"><span><%= t('newBooking.class') %></span>
+        <select name="classId"><% pricing.transfer.forEach(function(c){ %><option value="<%= c.id %>"><%= L(c.name) %> · <%= c.cars %></option><% }) %></select></label>
+      <label class="f" data-nb="car" hidden><span><%= t('newBooking.car') %></span>
+        <select name="carId"><% pricing.rental.forEach(function(c){ %><option value="<%= c.id %>"><%= c.name %></option><% }) %></select></label>
+      <label class="f" data-nb="hours" hidden><span><%= t('newBooking.hours') %></span><input name="hours" type="number" min="1" max="24" value="4"></label>
+      <label class="f" data-nb="days" hidden><span><%= t('newBooking.days') %></span><input name="days" type="number" min="1" max="90" value="3"></label>
+      <label class="f"><span><%= t('newBooking.customerName') %></span><input name="name" required autocomplete="off"></label>
+      <label class="f"><span><%= t('newBooking.mobile') %></span><input name="mobile" type="tel" required placeholder="+968" dir="ltr"></label>
+      <label class="f"><span><%= t('newBooking.date') %></span><input name="date" type="date" required></label>
+      <label class="f"><span><%= t('newBooking.time') %></span><input name="time" type="time" required value="12:00" step="300"></label>
+      <label class="f f--full"><span><%= t('newBooking.pickup') %></span><input name="pickup" required></label>
+      <label class="f" data-nb="dropoff"><span><%= t('newBooking.dropoff') %></span><input name="dropoff"></label>
+      <label class="f" data-nb="flight"><span><%= t('newBooking.flight') %></span><input name="flight" dir="ltr" placeholder="WY 102"></label>
+      <label class="f"><span><%= t('newBooking.method') %></span>
+        <select name="method"><% ['card','apple_pay','visa','mastercard','cash','invoice'].forEach(function(m){ %><option value="<%= m %>"><%= t('method.' + m) %></option><% }) %></select></label>
+      <label class="f"><span><%= t('newBooking.amount') %></span><input name="amount" type="number" min="0" step="0.5" dir="ltr"></label>
+    </div>
+    <p class="form-error" data-error hidden></p>
+    <div class="modal__foot"><button class="btn btn--line" type="button" data-close><%= t('common.cancel') %></button><button class="btn btn--ink" type="submit"><%= t('newBooking.create') %></button></div>
+  </form>
+</dialog>
+
+<dialog class="modal modal--sm" data-confirm-dialog>
+  <form class="modal__card" method="dialog">
+    <p class="confirm__text" data-confirm-text></p>
+    <div class="modal__foot"><button class="btn btn--line" value="no"><%= t('common.no') %></button><button class="btn btn--ink" value="yes"><%= t('common.yes') %></button></div>
+  </form>
+</dialog>
+
+<div class="toasts" data-toasts aria-live="polite"></div>
+
+<script type="application/json" id="i18n"><%- JSON.stringify({ lang: lang, palette: t('palette'), common: t('common'), toast: t('toast'), newBooking: t('newBooking'), drawer: t('drawer'), dispatch: t('dispatch'), pricing: t('pricing'), payments: t('payments') }).replace(/</g, '\\u003c') %></script>
+<script src="/js/app.js" defer></script>
+<script src="/js/v2.js" defer></script>
+<script src="/js/maps.js" defer></script>
+</body>
+</html>

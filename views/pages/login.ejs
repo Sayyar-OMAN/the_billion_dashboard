@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="<%= lang %>" dir="<%= dir %>">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">
+  <title><%= t('login.title') %> — The Billion</title>
+  <link rel="icon" type="image/svg+xml" href="/brand/tbp-mark-ink.svg">
+  <link rel="stylesheet" href="/css/fonts.css"><link rel="stylesheet" href="/css/app.css">
+</head>
+<body class="login">
+  <div class="login__art" aria-hidden="true"><img src="/brand/tbp-mark-white.svg" alt=""></div>
+  <main class="login__box">
+    <img src="/brand/tbp-logo-ink.svg" alt="The Billion" width="160" height="37">
+    <h1><%= t('login.title') %></h1>
+    <p class="muted small"><%= t('login.note') %></p>
+    <form method="post" action="/login" class="login__form">
+      <label class="f"><span><%= t('login.email') %></span><input name="email" type="email" autocomplete="username" required value="<%= email %>" dir="ltr" autofocus></label>
+      <label class="f"><span><%= t('login.password') %></span><input name="password" type="password" autocomplete="current-password" required dir="ltr"></label>
+      <% if (error) { %><p class="form-error"><%= t('login.error') %></p><% } %>
+      <button class="btn btn--ink btn--block" type="submit"><%= t('login.submit') %></button>
+    </form>
+    <a class="side__lang" href="/lang/<%= lang === 'ar' ? 'en' : 'ar' %>"><%- icon('globe', 16) %><span><%= t('app.lang') %></span></a>
+  </main>
+</body>
+</html>

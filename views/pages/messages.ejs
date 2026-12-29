@@ -1,0 +1,30 @@
+<%- include('../partials/head') %>
+<section class="kpis kpis--3">
+  <%- include('../partials/kpi', { i: 0, ic: 'send', label: t('v2.messages.total'), value: m.list.length, delta: null, sub: '' }) %>
+  <%- include('../partials/kpi', { i: 1, ic: 'bell', label: t('v2.messages.open'), value: m.open, delta: null, sub: '' }) %>
+  <%- include('../partials/kpi', { i: 2, ic: 'circle-check', label: t('v2.messages.done'), value: m.list.length - m.open, delta: null, sub: '' }) %>
+</section>
+<section class="card card--flush reveal" style="--d:2">
+  <div class="card__head card__head--pad"><h2><%= t('v2.messages.title') %></h2><p class="muted small"><%= t('v2.messages.sub') %></p></div>
+  <% if (!m.list.length) { %>
+    <p class="empty"><%= t('v2.messages.empty') %></p>
+  <% } %>
+  <div class="inbox">
+    <% m.list.forEach(function(x){ %>
+      <article class="msg <%= x.done ? 'is-done' : '' %>">
+        <div class="msg__head">
+          <span class="who"><span class="avatar avatar--sm"><%= initials(x.name) %></span><span><strong><%= x.name %></strong><small dir="ltr"><%= x.mobile %><%= x.email ? ' · ' + x.email : '' %></small></span></span>
+          <span class="small muted"><%= x.createdAt ? date(x.createdAt) + ', ' + time(x.createdAt) : '' %></span>
+        </div>
+        <% if (x.interests && x.interests.length) { %><p class="msg__tags"><% x.interests.forEach(function(i){ %><span class="tag"><%= i %></span><% }) %></p><% } %>
+        <p class="msg__body"><%= x.message %></p>
+        <div class="msg__foot">
+          <a class="btn btn--line btn--sm" href="tel:<%= String(x.mobile || '').replace(/\s/g, '') %>"><%- icon('phone', 14) %><%= t('drawer.call') %></a>
+          <% if (x.email) { %><a class="btn btn--line btn--sm" href="mailto:<%= x.email %>"><%- icon('send', 14) %><%= t('v2.messages.reply') %></a><% } %>
+          <label class="switch"><input type="checkbox" <%= x.done ? 'checked' : '' %> data-msg-done="<%= x.id %>"><span class="switch__ui"></span><span class="switch__on"><%= t('v2.messages.handled') %></span><span class="switch__off"><%= t('v2.messages.markHandled') %></span></label>
+        </div>
+      </article>
+    <% }) %>
+  </div>
+</section>
+<%- include('../partials/foot') %>

@@ -1,0 +1,66 @@
+<%- include('../partials/head') %>
+<form class="pricing" data-pricing novalidate>
+  <section class="card card--flush reveal">
+    <div class="card__head card__head--pad"><h2><%= t('pricing.transfers') %></h2></div>
+    <div class="tbl-wrap">
+      <table class="tbl tbl--edit">
+        <thead><tr><th><%= t('pricing.class') %></th><th><%= t('pricing.cars') %></th><th class="num"><%= t('pricing.airport') %></th><th class="num"><%= t('pricing.hourly') %></th><th class="num"><%= t('pricing.perKm') %></th><th class="num"><%= t('pricing.wait') %></th></tr></thead>
+        <tbody>
+          <% pricing.transfer.forEach(function(c){ %>
+            <tr data-group="transfer" data-id="<%= c.id %>">
+              <td><strong><%= L(c.name) %></strong></td><td class="muted"><%= c.cars %></td>
+              <td class="num"><input class="cell mono" name="airport" type="number" step="0.5" min="0" value="<%= c.airport.toFixed(3) %>" aria-label="<%= L(c.name) %> <%= t('pricing.airport') %>"></td>
+              <td class="num"><input class="cell mono" name="hourly" type="number" step="0.5" min="0" value="<%= c.hourly.toFixed(3) %>" aria-label="<%= L(c.name) %> <%= t('pricing.hourly') %>"></td>
+              <td class="num"><input class="cell mono" name="perKm" type="number" step="0.05" min="0" value="<%= c.perKm.toFixed(3) %>" aria-label="<%= L(c.name) %> <%= t('pricing.perKm') %>"></td>
+              <td class="num"><span class="cell-unit"><input class="cell cell--sm mono" name="freeWait" type="number" step="5" min="0" value="<%= c.freeWait %>" aria-label="<%= L(c.name) %> <%= t('pricing.wait') %>"><%= t('pricing.min') %></span></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="grid2">
+    <section class="card card--flush reveal" style="--d:1">
+      <div class="card__head card__head--pad"><h2><%= t('pricing.rental') %></h2></div>
+      <div class="tbl-wrap">
+        <table class="tbl tbl--edit">
+          <thead><tr><th><%= t('col.car') %></th><th class="num"><%= t('pricing.perDay') %></th><th class="num"><%= t('pricing.week') %></th><th class="num"><%= t('pricing.deposit') %></th></tr></thead>
+          <tbody>
+            <% pricing.rental.forEach(function(c){ %>
+              <tr data-group="rental" data-id="<%= c.id %>">
+                <td><%= c.name %></td>
+                <td class="num"><input class="cell mono" name="perDay" type="number" step="1" min="0" value="<%= c.perDay.toFixed(3) %>" aria-label="<%= c.name %> <%= t('pricing.perDay') %>"></td>
+                <td class="num"><input class="cell mono" name="week" type="number" step="1" min="0" value="<%= c.week.toFixed(3) %>" aria-label="<%= c.name %> <%= t('pricing.week') %>"></td>
+                <td class="num"><input class="cell mono" name="deposit" type="number" step="50" min="0" value="<%= c.deposit %>" aria-label="<%= c.name %> <%= t('pricing.deposit') %>"></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+    <section class="card card--flush reveal" style="--d:2">
+      <div class="card__head card__head--pad"><h2><%= t('pricing.airportSvc') %></h2></div>
+      <div class="tbl-wrap">
+        <table class="tbl tbl--edit">
+          <thead><tr><th><%= t('col.service') %></th><th class="num"><%= t('pricing.perPerson') %></th><th><%= t('pricing.state') %></th></tr></thead>
+          <tbody>
+            <% pricing.airport.forEach(function(s){ %>
+              <tr data-group="airport" data-id="<%= s.id %>">
+                <td><%= L(s.name) %></td>
+                <td class="num"><input class="cell mono" name="price" type="number" step="1" min="0" value="<%= s.price.toFixed(3) %>" aria-label="<%= L(s.name) %> <%= t('pricing.perPerson') %>"></td>
+                <td><label class="switch"><input type="checkbox" name="live" <%= s.live ? 'checked' : '' %>><span class="switch__ui"></span><span class="switch__on"><%= t('pricing.liveOn') %></span><span class="switch__off"><%= t('pricing.paused') %></span></label></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <div class="savebar" data-savebar>
+    <span><%- icon('triangle-alert', 16) %><%= t('pricing.unsaved') %></span>
+    <div><button class="btn btn--ghost" type="button" data-discard><%= t('pricing.discard') %></button><button class="btn btn--light" type="submit"><%= t('pricing.save') %></button></div>
+  </div>
+</form>
+<%- include('../partials/foot') %>

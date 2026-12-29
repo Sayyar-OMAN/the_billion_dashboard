@@ -1,0 +1,11 @@
+node_modules/
+# Live data (customers, bookings, password hashes) — never upload
+data/*.json
+data/*.tmp
+.env
+.DS_Store
+.vscode/
+*.log
+
+# Uploaded car photos and driver documents (personal data) — never upload
+data/uploads/

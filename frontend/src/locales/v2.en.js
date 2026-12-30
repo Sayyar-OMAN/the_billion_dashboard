@@ -60,7 +60,21 @@ export default {
     "empty": "No messages yet. They arrive here when the website sync is on.",
     "reply": "Reply",
     "handled": "Handled",
-    "markHandled": "Mark as handled"
+    "markHandled": "Mark as handled",
+    "tags": {
+      "chauffeur": "Chauffeur",
+      "chauffeur_transfers": "Chauffeur",
+      "rental": "Car rental",
+      "car_rental": "Car rental",
+      "airport": "Airport services",
+      "airport_services": "Airport services",
+      "airport_assistance": "Airport services",
+      "corporate": "Corporate account",
+      "corporate_account": "Corporate account",
+      "events": "Events",
+      "driver_document": "Driver document",
+      "password_reset": "Password reset"
+    }
   },
   "settings": {
     "password": "Change password",
@@ -76,7 +90,7 @@ export default {
     "sync": "Website sync",
     "syncOff": "Off — set WEBSITE_URL in .env",
     "timezone": "Time zone",
-    "configNote": "These values are set in config/app.js and .env."
+    "configNote": "These values are set on the server by the technical team. Contact them to change one."
   },
   "drawer": {
     "pickupMap": "Pickup on map",

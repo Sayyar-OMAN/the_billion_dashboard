@@ -8,6 +8,8 @@ import { useEffect, useState } from 'react';
 
 export default function Messages() {
   const { t, date, time, initials } = useI18n();
+  // a tag is a key from the website form ("chauffeur") or an English word from the apps ("Password reset")
+  const tagLabel = i => { const k = 'v2.messages.tags.' + String(i).toLowerCase().replace(/[^a-z]+/g, '_').replace(/^_|_$/g, ''); const v = t(k); return v === k ? i : v; };
   const { toast, refreshBadges } = useApp();
   const { data } = usePage('/api/messages');
   const [done, setDone] = useState({}); // id → done, changed here without reloading the page
@@ -39,7 +41,7 @@ export default function Messages() {
                 <span className="who"><span className="avatar avatar--sm">{initials(x.name)}</span><span><strong>{x.name}</strong><small dir="ltr">{x.mobile}{x.email ? ' · ' + x.email : ''}</small></span></span>
                 <span className="small muted">{x.createdAt ? date(x.createdAt) + ', ' + time(x.createdAt) : ''}</span>
               </div>
-              {x.interests && x.interests.length ? <p className="msg__tags">{x.interests.map((i, k) => <span key={k} className="tag">{i}</span>)}</p> : null}
+              {x.interests && x.interests.length ? <p className="msg__tags">{x.interests.map((i, k) => <span key={k} className="tag">{tagLabel(i)}</span>)}</p> : null}
               <p className="msg__body">{x.message}</p>
               <div className="msg__foot">
                 <a className="btn btn--line btn--sm" href={'tel:' + String(x.mobile || '').replace(/\s/g, '')}><Icon name="phone" size={14} />{t('drawer.call')}</a>

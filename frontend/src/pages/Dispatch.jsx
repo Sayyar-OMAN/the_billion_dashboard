@@ -177,7 +177,7 @@ export default function Dispatch() {
               <div key={dr.id} className={'near card reveal' + (best && best.id === dr.id ? ' is-best' : '')} style={{ '--d': i, ...(leaving?.driverId === dr.id ? { opacity: 0 } : {}) }} data-driver={dr.id}>
                 <span className="avatar">{initials(dr.name)}</span>
                 <div className="near__txt">
-                  <strong>{dr.name} <span className="rating"><Icon name="star" size={13} />{dr.rating}</span><span className="tag tag--match" hidden={!cls || !dr.car || dr.car.use !== cls}>{t('dispatch.match')}</span></strong>
+                  <strong>{dr.name} <span className="rating"><Icon name="star" size={13} />{Number(dr.rating || 0).toFixed(1)}</span><span className="tag tag--match" hidden={!cls || !dr.car || dr.car.use !== cls}>{t('dispatch.match')}</span></strong>
                   <small>{dr.car ? dr.car.model.replace('Mercedes-Benz ', '') : ''} · {t('dispatch.away', { km: dr.distanceKm })}</small>
                   {dr.car ? <span className="plate mono">{dr.car.plate}</span> : null}
                 </div>

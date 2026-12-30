@@ -20,9 +20,11 @@ async function savePromo(b) {
   const value = num(b.value, 0.001); if (kind === 'percent' && value > 100) throw new Error('Percent must be 100 or less');
   const appliesTo = ['all', 'transfer', 'hourly', 'city', 'rental', 'airport'].includes(b.appliesTo) ? b.appliesTo : 'all';
   const expires = isDate(b.expires) ? b.expires : null;
-  await db.run(`INSERT INTO promos (code, kind, value, applies_to, max_uses, used, expires, live, note) VALUES (?, ?, ?, ?, ?, 0, ?, ?, ?)
-    ON DUPLICATE KEY UPDATE kind = VALUES(kind), value = VALUES(value), applies_to = VALUES(applies_to), max_uses = VALUES(max_uses), expires = VALUES(expires), live = VALUES(live), note = VALUES(note)`,
-  [code, kind, value, appliesTo, Math.round(num(b.maxUses || 0)), expires, b.live !== false ? 1 : 0, txt(b.note, 60)]);
+  const live = typeof b.live === 'boolean' ? (b.live ? 1 : 0) : null;
+  await db.run(`INSERT INTO promos (code, kind, value, applies_to, max_uses, used, expires, live, note) VALUES (?, ?, ?, ?, ?, 0, ?, COALESCE(?, 1), ?)
+    ON DUPLICATE KEY UPDATE kind = VALUES(kind), value = VALUES(value), applies_to = VALUES(applies_to), max_uses = VALUES(max_uses), expires = VALUES(expires), live = COALESCE(?, live), note = VALUES(note)`,
+  // A paused code stays paused when it is saved again, unless live is sent on purpose.
+  [code, kind, value, appliesTo, Math.round(num(b.maxUses || 0)), expires, live, txt(b.note, 60), live]);
   return { promo: await getPromo(code) };
 }
 

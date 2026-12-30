@@ -111,7 +111,7 @@ export default function BookingDrawer() {
                     <div className="person">
                       <span className="avatar avatar--ink">{initials(b.driver.name)}</span>
                       <div><strong>{b.driver.name}</strong><small dir="ltr">{b.driver.phone}</small></div>
-                      <span className="rating"><Icon name="star" size={13} />{b.driver.rating}</span>
+                      <span className="rating"><Icon name="star" size={13} />{Number(b.driver.rating || 0).toFixed(1)}</span>
                     </div>
                     {car ? <div className="drcar"><img src={withBase(car.photo)} alt="" /><div><strong>{car.model}</strong><small className="mono">{car.plate}</small></div></div> : null}
                     {b.driver.loc && b.status === 'on_way' ? (

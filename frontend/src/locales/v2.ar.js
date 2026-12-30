@@ -60,7 +60,21 @@ export default {
     "empty": "لا توجد رسائل بعد. تصل هنا عند تفعيل المزامنة مع الموقع.",
     "reply": "رد",
     "handled": "تمت المعالجة",
-    "markHandled": "تحديد كمعالجة"
+    "markHandled": "تحديد كمعالجة",
+    "tags": {
+      "chauffeur": "التوصيل بسائق",
+      "chauffeur_transfers": "التوصيل بسائق",
+      "rental": "استئجار سيارة",
+      "car_rental": "استئجار سيارة",
+      "airport": "خدمات المطار",
+      "airport_services": "خدمات المطار",
+      "airport_assistance": "خدمات المطار",
+      "corporate": "حساب شركة",
+      "corporate_account": "حساب شركة",
+      "events": "المناسبات",
+      "driver_document": "وثيقة سائق",
+      "password_reset": "استعادة كلمة المرور"
+    }
   },
   "settings": {
     "password": "تغيير كلمة المرور",
@@ -76,7 +90,7 @@ export default {
     "sync": "المزامنة مع الموقع",
     "syncOff": "متوقفة — اضبط WEBSITE_URL في ملف .env",
     "timezone": "المنطقة الزمنية",
-    "configNote": "تُضبط هذه القيم في config/app.js وملف .env."
+    "configNote": "هذه القيم يضبطها الفريق التقني على السيرفر. لتغييرها تواصل معهم."
   },
   "drawer": {
     "pickupMap": "موقع الانطلاق على الخريطة",

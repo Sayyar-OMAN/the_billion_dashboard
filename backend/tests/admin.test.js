@@ -160,6 +160,9 @@ describe('promotion codes', () => {
     expect(r.body.promo).toMatchObject({ code: 'SUMMER26', kind: 'percent', value: 15, appliesTo: 'airport', maxUses: 50, used: 0, expires: '2027-09-30', live: true });
     expect((await s('post', '/api/promos', { code: 'SUMMER26', kind: 'fixed', value: 4 })).body.promo).toMatchObject({ kind: 'fixed', value: 4, appliesTo: 'all' });
     expect((await s('patch', '/api/promos/SUMMER26', { live: false })).body.promo.live).toBe(false);
+    // saving a paused code again keeps it paused; live: true sent on purpose turns it back on
+    expect((await s('post', '/api/promos', { code: 'SUMMER26', kind: 'fixed', value: 5 })).body.promo).toMatchObject({ value: 5, live: false });
+    expect((await s('post', '/api/promos', { code: 'SUMMER26', kind: 'fixed', value: 5, live: true })).body.promo.live).toBe(true);
     expect((await s('patch', '/api/promos/NOPE', { live: true })).body.error).toBe('Code not found');
     expect((await s('post', '/api/promos', { code: 'ab', value: 5 })).body.error).toBe('Code must be at least 3 letters or numbers');
     expect((await s('post', '/api/promos', { code: 'ABC', value: 0 })).body.error).toBe('Please enter a valid number');

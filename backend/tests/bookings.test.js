@@ -1,0 +1,104 @@
+/** Booking changes from the dashboard: status, new booking (phone desk), assign, auto-assign */
+const { signIn, staff } = require('./helpers');
+const app = require('../server');
+const db = require('../lib/db');
+
+let s;
+const day = (n = 0) => new Date(Date.now() + 4 * 3600e3 + n * 86400e3).toISOString().slice(0, 10);
+const row = ref => db.one('SELECT * FROM bookings WHERE ref = ?', [ref]);
+beforeAll(async () => { s = staff(app, await signIn(app)); });
+afterAll(() => db.close());
+
+describe('POST /api/bookings (new booking)', () => {
+  test('known customer by mobile, First class one way: price from the class, sequential reference', async () => {
+    const r = await s('post', '/api/bookings', { service: 'transfer', mobile: '91234567', classId: 'first', date: day(3), time: '08:15', pickup: 'Al Mouj', dropoff: 'Airport', flight: 'wy 101', method: 'cash' });
+    expect(r.status).toBe(200);
+    expect(r.body.booking.ref).toMatch(/^TB-[A-HJ-NP-Z2-9]{6}$/); // random, like website references (not guessable)
+    expect(r.body.booking.price).toEqual({ currency: 'OMR', lines: [{ key: 'oneway', label: { en: 'First', ar: 'فيرست' }, qty: 1, unit: 32, amount: 32 }], subtotal: 32, vat: 1.6, total: 33.6 });
+    expect(r.body.booking).toMatchObject({ service: 'transfer', label: 'airport', customerId: 'u1', amount: 33.6, status: 'awaiting', method: 'cash', payStatus: 'pending', source: 'dashboard', flight: 'WY 101', vehicle: 'S-Class' });
+    expect(r.body.booking.pickupAt).toBe(`${day(3)}T04:15:00.000Z`);
+    const next = await s('post', '/api/bookings', { service: 'hourly', mobile: '91234567', classId: 'van', hours: 5, date: day(3) });
+    expect(next.body.booking).toMatchObject({ amount: 157.5, hours: 5 }); // 5 × 30 + 5% VAT
+    expect(next.body.booking.ref).not.toBe(r.body.booking.ref);
+    expect(next.body.booking.price).toMatchObject({ subtotal: 150, vat: 7.5, total: 157.5 });
+    // the website checkout page can show it with the same price
+    expect((await db.one('SELECT price FROM bookings WHERE ref = ?', [next.body.booking.ref])).price.lines[0]).toMatchObject({ key: 'hourly', qty: 5, unit: 30 });
+  });
+  test('new customer is created; invoice method → invoice pay status; manual amount wins', async () => {
+    const r = await s('post', '/api/bookings', { service: 'city', name: 'Desk Caller', mobile: '+968 7111 2233', classId: 'business', date: day(4), amount: '99.5', method: 'invoice', type: 'corporate' });
+    expect(r.body.booking).toMatchObject({ amount: 99.5, payStatus: 'invoice', label: 'city' }); // typed amount = total incl. VAT
+    expect(r.body.booking.price).toMatchObject({ total: 99.5, subtotal: 94.762, vat: 4.738 });
+    expect(r.body.booking.customerId).toMatch(/^u[a-z0-9]+[0-9a-f]{6}$/);
+    expect(await db.one('SELECT name, type, source FROM customers WHERE id = ?', [r.body.booking.customerId])).toEqual({ name: 'Desk Caller', type: 'corporate', source: 'dashboard' });
+  });
+  test('rental: weekly price per day for 7+ days, confirmed straight away', async () => {
+    const r = await s('post', '/api/bookings', { service: 'rental', mobile: '91234567', carId: 's580', days: 7, date: day(5) });
+    expect(r.body.booking).toMatchObject({ status: 'confirmed', amount: 551.25, days: 7, vehicle: 'Mercedes-Benz S 580' }); // 7 × 75 + VAT
+  });
+  test.each([
+    [{ service: 'transfer', mobile: '+968 7000 9999', date: day(3) }, 'Customer name and mobile are required'],
+    [{ service: 'transfer', name: 'X', mobile: '123', date: day(3) }, 'Customer name and mobile are required'],
+    [{ service: 'transfer', mobile: '91234567', date: 'not-a-date' }, 'Invalid date or time']
+  ])('%j → 400', async (body, error) => {
+    const r = await s('post', '/api/bookings', body);
+    expect(r.status).toBe(400);
+    expect(r.body.error).toBe(error);
+  });
+});
+
+describe('PATCH /api/bookings/:ref (status)', () => {
+  test('cancel a paid booking → refunded, amount moved to refund', async () => {
+    const r = await s('patch', '/api/bookings/TB-20488', { status: 'cancelled' });
+    expect(r.body.booking).toMatchObject({ status: 'cancelled', amount: 0, refund: 25, payStatus: 'refunded' });
+  });
+  test('back to awaiting clears the driver and the step', async () => {
+    const r = await s('patch', '/api/bookings/TB-20487', { status: 'awaiting' });
+    expect(r.body.booking).toMatchObject({ status: 'awaiting', driverId: null, tripStep: null });
+  });
+  test('completing a trip frees the driver and the car', async () => {
+    const r = await s('patch', '/api/bookings/TB-20481', { status: 'completed' });
+    expect(Date.now() - Date.parse(r.body.booking.tripTimes.completed)).toBeLessThan(120e3); // finish time kept (payouts use it)
+    expect(r.body.booking.tripTimes.on_board).toBeTruthy();
+    expect((await db.one("SELECT status FROM drivers WHERE id = 'd1'")).status).toBe('available');
+    expect((await db.one("SELECT status FROM cars WHERE id = 'c1'")).status).toBe('available');
+  });
+  test('unknown status → 400, unknown booking → 404', async () => {
+    expect((await s('patch', '/api/bookings/TB-20490', { status: 'teleported' })).body.error).toBe('Unknown status');
+    const r = await s('patch', '/api/bookings/TB-NOPE', { status: 'completed' });
+    expect([r.status, r.body.error]).toEqual([404, 'Booking not found']);
+  });
+});
+
+describe('assign + auto-assign', () => {
+  test('assign an available driver: booking assigned, vehicle from the car class', async () => {
+    const r = await s('post', '/api/assign', { ref: 'TB-20486', driverId: 'd7' });
+    expect(r.body.booking).toMatchObject({ status: 'assigned', driverId: 'd7', vehicle: 'E-Class' });
+  });
+  test('driver not available → 400; unknown booking / driver → 404', async () => {
+    expect((await s('post', '/api/assign', { ref: 'TB-20490', driverId: 'd6' })).body.error).toBe('Driver is not available'); // off
+    const nf = await s('post', '/api/assign', { ref: 'TB-NOPE', driverId: 'd7' });
+    expect([nf.status, nf.body.error]).toEqual([404, 'Booking or driver not found']);
+    expect((await s('post', '/api/assign', { ref: 'TB-20490', driverId: 'nope' })).status).toBe(404);
+    expect((await s('post', '/api/assign', {})).status).toBe(404);
+  });
+  test('auto-assign: each waiting job gets one different available driver (class match first)', async () => {
+    // TB-20490 (declined by d7 in the seed) is the first waiting job; d7 is free and drives the nearest matching car otherwise
+    await db.run('UPDATE bookings SET pickup_at = ? WHERE ref = ?', [new Date(Date.now() + 10 * 60e3), 'TB-20490']);
+    await db.run("UPDATE drivers SET status = 'available' WHERE id = 'd7'");
+    const before = (await s('get', '/api/dispatch')).body.d;
+    expect(before.drivers.map(d => d.id)).toContain('d7');
+    const r = await s('post', '/api/auto-assign', {});
+    expect(r.status).toBe(200);
+    expect(r.body.assigned.length).toBeGreaterThan(0);
+    expect(r.body.assigned.length).toBeLessThanOrEqual(Math.min(before.waiting.length, before.drivers.length));
+    // the seed has d7 declining TB-20490 in the app: auto-assign never gives it back to d7
+    const t90 = await row('TB-20490');
+    expect(t90.driver_id).toBeTruthy();
+    expect(t90.driver_id).not.toBe('d7');
+    const names = r.body.assigned.map(a => a.driver);
+    expect(new Set(names).size).toBe(names.length);
+    for (const a of r.body.assigned) expect((await row(a.ref)).status).toBe('assigned');
+    const again = await s('post', '/api/auto-assign', {});
+    expect(again.body.assigned.length).toBeLessThanOrEqual(Math.max(0, before.waiting.length - before.drivers.length));
+  });
+});

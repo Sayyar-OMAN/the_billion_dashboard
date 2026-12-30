@@ -1,0 +1,162 @@
+/** Booking details drawer (partials/booking-drawer.ejs + drawer code in public/js/app.js) */
+import { useEffect, useRef, useState } from 'react';
+import Icon from './Icon.jsx';
+import Pill from './Pill.jsx';
+import { useI18n } from '../i18n.jsx';
+import { useApp } from '../state.jsx';
+import { get, post, patch, enc } from '../api.js';
+
+const STEPS = ['accepted', 'on_way', 'arrived', 'on_board', 'completed'];
+const mapUrl = g => g.url || `https://www.google.com/maps?q=${g.lat},${g.lng}`;
+
+export default function BookingDrawer() {
+  const { t, day, time, omr, initials, serviceLabel } = useI18n();
+  const { drawerRef, drawerTick, closeBooking, toast, reloadWith, confirm } = useApp();
+  const [data, setData] = useState(null);
+  const [open, setOpen] = useState(false);
+  const [busy, setBusy] = useState('');
+  const closeBtn = useRef(null);
+  const sel = useRef(null);
+  const lastFocus = useRef(null);
+
+  useEffect(() => {
+    if (!drawerRef) { setOpen(false); return; }
+    let live = true;
+    lastFocus.current = document.activeElement;
+    get('/api/bookings/' + enc(drawerRef)).then(d => {
+      if (!live) return;
+      setData(d); setBusy(''); setOpen(true);
+      setTimeout(() => closeBtn.current?.focus(), 50);
+    }, e => { if (live) { if (e.status !== 401) toast(e.message || t('common.error'), 'error'); closeBooking(); } });
+    return () => { live = false; };
+  }, [drawerRef, drawerTick]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const close = () => { closeBooking(); lastFocus.current?.focus?.(); };
+  useEffect(() => {
+    if (!open) return;
+    const k = e => { if (e.key === 'Escape' && !document.querySelector('dialog[open]')) close(); };
+    document.addEventListener('keydown', k);
+    return () => document.removeEventListener('keydown', k);
+  }); // eslint-disable-line react-hooks/exhaustive-deps
+
+  const b = data?.b, drivers = data?.drivers || [], car = data?.car;
+
+  async function assign() {
+    setBusy('assign');
+    try { await post('/api/assign', { ref: b.ref, driverId: sel.current.value }); close(); reloadWith(`${b.ref} ✓`); }
+    catch (err) { toast(err.message, 'error'); setBusy(''); }
+  }
+  async function setStatus(status, confirmText) {
+    if (confirmText && !(await confirm(confirmText))) return;
+    setBusy(status);
+    try { await patch('/api/bookings/' + enc(b.ref), { status }); close(); reloadWith(`${b.ref} ✓`); }
+    catch (err) { toast(err.message, 'error'); setBusy(''); }
+  }
+  const bz = k => (busy === k ? ' is-busy' : '');
+
+  const done = b && ['completed', 'cancelled'].includes(b.status);
+  const tt = b?.tripTimes || {};
+
+  return (
+    <div className={'drawer' + (open ? ' is-open' : '')} aria-hidden={open ? 'false' : 'true'}>
+      <div className="drawer__scrim" onClick={close}></div>
+      <aside className="drawer__panel" role="dialog" aria-modal="true" aria-label={t('col.booking')}>
+        {b && (
+          <div className="dr" data-booking={b.ref}>
+            <div className="dr__head">
+              <div>
+                <p className="eyebrow">{serviceLabel(b)}{b.vehicle ? <> · {b.vehicle}</> : null}</p>
+                <h2 className="mono">{b.ref}</h2>
+              </div>
+              <div className="dr__headend"><Pill kind="status" value={b.status} /><button ref={closeBtn} className="iconbtn" type="button" onClick={close} aria-label={t('common.close')}><Icon name="x" size={18} /></button></div>
+            </div>
+
+            <section className="dr__sec">
+              <h3>{t('drawer.trip')}</h3>
+              <ol className="route">
+                <li><span className="dot"></span><span>{b.pickup || '—'}</span></li>
+                {b.dropoff ? <li><span className="dot dot--sq"></span><span>{b.dropoff}</span></li> : null}
+              </ol>
+              <p className="meta">
+                <span><Icon name="calendar" size={14} />{day(b.pickupAt)}, <span className="mono">{time(b.pickupAt)}</span></span>
+                {b.flight ? <span><Icon name="plane" size={14} /><span className="mono">{b.flight}</span></span> : null}
+                {b.hours ? <span><Icon name="hourglass" size={14} />{t('drawer.hours', { n: b.hours })}</span> : null}
+                {b.days ? <span><Icon name="key-round" size={14} />{t('drawer.days', { n: b.days })}</span> : null}
+              </p>
+              {(b.pickupGeo || b.dropoffGeo) ? (
+                <p className="meta">
+                  {b.pickupGeo ? <a className="link" href={mapUrl(b.pickupGeo)} target="_blank" rel="noopener noreferrer"><Icon name="map-pin" size={14} />{t('v2.drawer.pickupMap')}</a> : null}
+                  {b.dropoffGeo ? <a className="link" href={mapUrl(b.dropoffGeo)} target="_blank" rel="noopener noreferrer"><Icon name="map-pin" size={14} />{t('v2.drawer.dropoffMap')}</a> : null}
+                </p>
+              ) : null}
+              {b.notes ? <p className="note"><strong>{t('drawer.notes')}:</strong> {b.notes}</p> : null}
+            </section>
+
+            <section className="dr__sec">
+              <h3>{t('drawer.customer')}</h3>
+              <div className="person">
+                <span className="avatar">{initials(b.customer && b.customer.name)}</span>
+                <div><strong>{b.customer ? b.customer.name : '—'}</strong><small dir="ltr">{b.customer ? b.customer.mobile : ''}</small></div>
+                {b.customer ? <a className="btn btn--line btn--sm" href={'tel:' + String(b.customer.mobile || '').replace(/\s/g, '')}><Icon name="phone" size={14} />{t('drawer.call')}</a> : null}
+              </div>
+              <p className="meta"><span>{t('custType.' + (b.customer ? b.customer.type : 'guest'))}</span><span>{t('drawer.source')}: {b.source}</span></p>
+            </section>
+
+            {b.needsDriver ? (
+              <section className="dr__sec">
+                <h3>{t('col.driver')}</h3>
+                {b.driver ? (
+                  <>
+                    <div className="person">
+                      <span className="avatar avatar--ink">{initials(b.driver.name)}</span>
+                      <div><strong>{b.driver.name}</strong><small dir="ltr">{b.driver.phone}</small></div>
+                      <span className="rating"><Icon name="star" size={13} />{b.driver.rating}</span>
+                    </div>
+                    {car ? <div className="drcar"><img src={car.photo} alt="" /><div><strong>{car.model}</strong><small className="mono">{car.plate}</small></div></div> : null}
+                    {b.driver.loc && b.status === 'on_way' ? (
+                      <p className="meta"><a className="link" href={`https://www.google.com/maps?q=${b.driver.loc.lat},${b.driver.loc.lng}`} target="_blank" rel="noopener noreferrer"><Icon name="navigation" size={14} />{t('v2.drawer.liveLocation')} · {time(b.driver.loc.at)}</a></p>
+                    ) : null}
+                    {Object.keys(tt).length ? (
+                      <ol className="steps2">
+                        {STEPS.map(s => <li key={s} className={tt[s] ? 'is-done' : ''}><span>{t('v2.steps.' + s)}</span><span className="mono small">{tt[s] ? time(tt[s]) : '—'}</span></li>)}
+                      </ol>
+                    ) : null}
+                  </>
+                ) : !done ? (
+                  drivers.length ? (
+                    <div className="assignrow">
+                      <select ref={sel} key={b.ref} aria-label={t('drawer.choose')}>
+                        {drivers.map(d => <option key={d.id} value={d.id}>{d.name} · {d.car ? d.car.model.replace('Mercedes-Benz ', '') : ''} · {t('dispatch.away', { km: d.distanceKm })}</option>)}
+                      </select>
+                      <button className={'btn btn--ink' + bz('assign')} type="button" onClick={assign}>{t('drawer.assign')}</button>
+                    </div>
+                  ) : <p className="muted">{t('dispatch.noDrivers')}</p>
+                ) : <p className="muted">—</p>}
+              </section>
+            ) : null}
+
+            <section className="dr__sec">
+              <h3>{t('drawer.payment')}</h3>
+              <div className="lines">
+                <div><span>{t('col.method')}</span><span>{t('method.' + b.method)}{b.card ? ' •• ' + b.card : ''}</span></div>
+                <div><span>{t('col.payment')}</span><span><Pill kind="pay" value={b.payStatus} /></span></div>
+                {b.refund ? <div><span>{t('payments.refund')}</span><span className="mono">{omr(b.refund)}</span></div> : null}
+                <div className="total"><span>{t('col.amount')}</span><strong className="mono">OMR {omr(b.amount)}</strong></div>
+              </div>
+            </section>
+
+            {!done ? (
+              <div className="dr__actions">
+                {b.status !== 'on_way' && (b.driver || !b.needsDriver) ? (
+                  <button className={'btn btn--line' + bz('on_way')} type="button" onClick={() => setStatus('on_way')}><Icon name="navigation" size={15} />{t('drawer.markOnWay')}</button>
+                ) : null}
+                <button className={'btn btn--line' + bz('completed')} type="button" onClick={() => setStatus('completed')}><Icon name="circle-check" size={15} />{t('drawer.markDone')}</button>
+                <button className={'btn btn--danger' + bz('cancelled')} type="button" onClick={() => setStatus('cancelled', t('drawer.confirmCancel'))}><Icon name="circle-x" size={15} />{t('drawer.cancel')}</button>
+              </div>
+            ) : null}
+          </div>
+        )}
+      </aside>
+    </div>
+  );
+}

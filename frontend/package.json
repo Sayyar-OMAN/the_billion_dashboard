@@ -1,0 +1,22 @@
+{
+  "name": "thebillion-dashboard-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "The Billion — control dashboard front end (React + Vite). Talks to the Node.js backend on port 4001.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.28.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^6.0.0"
+  }
+}

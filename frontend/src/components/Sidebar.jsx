@@ -4,6 +4,7 @@ import Icon from './Icon.jsx';
 import { useI18n } from '../i18n.jsx';
 import { useApp } from '../state.jsx';
 import { post } from '../api.js';
+import { withBase } from '../base.js';
 
 export const NAV = [['overview', 'layout-grid', '/'], ['bookings', 'list-ordered', '/bookings'], ['dispatch', 'route', '/dispatch'], ['fleet', 'car', '/fleet'], ['drivers', 'users', '/drivers'], ['@business'], ['customers', 'user', '/customers'], ['accounts', 'building-2', '/accounts'], ['promos', 'receipt', '/promos'], ['payments', 'wallet', '/payments'], ['messages', 'send', '/messages'], ['@setup'], ['pricing', 'tags', '/pricing'], ['routes', 'navigation', '/routes'], ['settings', 'sliders-horizontal', '/settings']];
 
@@ -23,8 +24,8 @@ export default function Sidebar({ nav, onToggleMini }) {
     <aside className="side">
       <div className="side__top">
         <Link className="side__logo" to="/" aria-label="The Billion Control">
-          <img className="side__full" src="/brand/tbp-logo-ink.svg" alt="The Billion" width="132" height="31" />
-          <img className="side__mark" src="/brand/tbp-mark-ink.svg" alt="" width="30" height="30" />
+          <img className="side__full" src={withBase('/brand/tbp-logo-ink.svg')} alt="The Billion" width="132" height="31" />
+          <img className="side__mark" src={withBase('/brand/tbp-mark-ink.svg')} alt="" width="30" height="30" />
         </Link>
         <button className="iconbtn side__collapse" type="button" onClick={onToggleMini} aria-label={t('app.collapse')}><Icon name="panel-left" size={18} className="flip" /></button>
       </div>

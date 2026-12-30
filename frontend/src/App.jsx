@@ -4,6 +4,7 @@ import { createBrowserRouter, Navigate, Outlet, RouterProvider, useLocation, use
 import { AppProvider, useApp } from './state.jsx';
 import { I18nProvider, useI18n } from './i18n.jsx';
 import { get, setSignedOutHandler } from './api.js';
+import { BASE } from './base.js';
 import Layout from './components/Layout.jsx';
 import Login from './pages/Login.jsx';
 import Overview from './pages/Overview.jsx';
@@ -72,7 +73,7 @@ const router = createBrowserRouter([{
       ]
     }
   ]
-}], { future: { v7_relativeSplatPath: true, v7_fetcherPersist: true, v7_normalizeFormMethod: true, v7_partialHydration: true, v7_skipActionErrorRevalidation: true } });
+}], { basename: BASE || '/', future: { v7_relativeSplatPath: true, v7_fetcherPersist: true, v7_normalizeFormMethod: true, v7_partialHydration: true, v7_skipActionErrorRevalidation: true } });
 
 export default function App() {
   return (

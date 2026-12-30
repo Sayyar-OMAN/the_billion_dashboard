@@ -29,6 +29,20 @@ if (TRUST_PROXY && !/^\d+$/.test(TRUST_PROXY)) console.warn('[config] TRUST_PROX
 app.set('trust proxy', /^\d+$/.test(TRUST_PROXY) ? Number(TRUST_PROXY) : false);
 app.disable('x-powered-by');
 
+// BASE_PATH (e.g. /thebillion-dashboard): the app answers under that prefix AND at the root, so the same
+// process works behind https://sayyar.om/thebillion-dashboard and on its own domain. The prefix is
+// removed here, before anything else sees the URL; res.locals.base keeps it for redirects.
+const BASE = ('/' + String(process.env.BASE_PATH || '').replace(/^\/+|\/+$/g, '')).replace(/^\/$/, '');
+app.use((req, res, next) => {
+  res.locals.base = '';
+  if (BASE && (req.url === BASE || req.url.startsWith(BASE + '/') || req.url.startsWith(BASE + '?'))) {
+    const rest = req.url.slice(BASE.length);
+    req.url = rest.startsWith('/') ? rest : '/' + rest;
+    res.locals.base = BASE;
+  }
+  next();
+});
+
 /* ---------- the apps' old paths → new backends (before any body parsing, so bodies pass through untouched) ---------- */
 app.use(['/api/rider', '/api/public'], forward(() => appCfg.passengerApi));
 app.use('/api/driver', forward(() => appCfg.driverApi));

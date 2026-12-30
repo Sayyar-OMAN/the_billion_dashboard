@@ -9,7 +9,11 @@ const proxy = {
   '/export': { target, changeOrigin: false }
 };
 
+// BASE_PATH=/thebillion-dashboard npm run build → assets under that prefix (see src/base.js)
+const base = ('/' + String(process.env.BASE_PATH || '').replace(/^\/+|\/+$/g, '') + '/').replace(/^\/\/$/, '/');
+
 export default defineConfig({
+  base,
   plugins: [react()],
   server: { port: 5173, strictPort: true, proxy },
   preview: { port: 4173, proxy },

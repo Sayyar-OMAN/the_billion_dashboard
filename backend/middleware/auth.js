@@ -30,7 +30,7 @@ const requireStaff = (req, res, next) => {
 
 const requireStaffPage = asyncHandler(async (req, res, next) => {
   req.user = await staffFromCookie(req);
-  if (!req.user) return res.redirect('/login');
+  if (!req.user) return res.redirect((res.locals.base || '') + '/login');
   next();
 });
 

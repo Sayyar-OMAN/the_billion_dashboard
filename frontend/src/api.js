@@ -3,6 +3,8 @@
  * Session = HttpOnly cookie tb_session, so requests go with credentials: 'same-origin'.
  * Every non-GET sends JSON (the backend refuses other bodies). 401 anywhere → sign-in page.
  */
+import { withBase } from './base.js';
+
 let onSignedOut = () => {};
 export const setSignedOutHandler = fn => { onSignedOut = fn; };
 
@@ -14,7 +16,7 @@ export async function api(method, url, body, { quiet401 = false } = {}) {
   const opts = { method, credentials: 'same-origin', headers: { Accept: 'application/json' } };
   if (method !== 'GET') { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body || {}); }
   let res;
-  try { res = await fetch(url, opts); }
+  try { res = await fetch(withBase(url), opts); }
   catch { throw new ApiError('Network error. Please check the connection and try again.', 0); }
   if (res.status === 401 && !quiet401) { onSignedOut(); throw new ApiError('Signed out', 401); }
   const data = await res.json().catch(() => ({}));

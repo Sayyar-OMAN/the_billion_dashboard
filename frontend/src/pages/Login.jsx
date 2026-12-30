@@ -5,6 +5,7 @@ import Icon from '../components/Icon.jsx';
 import { useI18n } from '../i18n.jsx';
 import { useApp } from '../state.jsx';
 import { api } from '../api.js';
+import { withBase } from '../base.js';
 
 export default function Login() {
   const { t, toggleLang } = useI18n();
@@ -32,9 +33,9 @@ export default function Login() {
 
   return (
     <div className="login">
-      <div className="login__art" aria-hidden="true"><img src="/brand/tbp-mark-white.svg" alt="" /></div>
+      <div className="login__art" aria-hidden="true"><img src={withBase('/brand/tbp-mark-white.svg')} alt="" /></div>
       <main className="login__box">
-        <img src="/brand/tbp-logo-ink.svg" alt="The Billion" width="160" height="37" />
+        <img src={withBase('/brand/tbp-logo-ink.svg')} alt="The Billion" width="160" height="37" />
         <h1>{t('login.title')}</h1>
         <p className="muted small">{t('login.note')}</p>
         <form className="login__form" onSubmit={submit}>

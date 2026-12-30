@@ -8,7 +8,7 @@ const RESPONSE_HEADERS = ['content-type', 'cache-control', 'access-control-allow
 
 function forward(target) {
   return async (req, res) => {
-    const url = target() + req.originalUrl;
+    const url = target() + req.baseUrl + req.url; // without any BASE_PATH prefix (see app.js)
     const chunks = [];
     for await (const c of req) chunks.push(c);
     const hdr = {};

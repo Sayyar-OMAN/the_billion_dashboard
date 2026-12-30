@@ -7,6 +7,7 @@ import { TopActions } from '../components/Layout.jsx';
 import { useI18n } from '../i18n.jsx';
 import { useApp, usePage } from '../state.jsx';
 import { post } from '../api.js';
+import { withBase } from '../base.js';
 
 export default function Payments() {
   const { t, lang, omr, omr0, date, serviceLabel } = useI18n();
@@ -27,7 +28,7 @@ export default function Payments() {
 
   const actions = (
     <TopActions>
-      <a className="btn btn--line" href={'/export/payments.csv?lang=' + lang}><Icon name="download" size={16} /><span>{t('payments.export')}</span></a>
+      <a className="btn btn--line" href={withBase('/export/payments.csv?lang=' + lang)}><Icon name="download" size={16} /><span>{t('payments.export')}</span></a>
       <button className={'btn btn--line' + (busy ? ' is-busy' : '')} type="button" onClick={payDrivers} disabled={!due}><Icon name="banknote" size={16} /><span>{t('payments.payDrivers')}</span></button>
     </TopActions>
   );

@@ -3,7 +3,7 @@
    Same palette (Ink · White · Champagne). Serif page titles, pill buttons,
    softer cream surfaces and rounder cards.
    ========================================================================= */
-@font-face{font-family:'Cormorant Garamond';font-style:normal;font-weight:500;font-display:swap;src:url(/fonts/cormorant-garamond-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F;}
+@font-face{font-family:'Cormorant Garamond';font-style:normal;font-weight:500;font-display:swap;src:url(../fonts/cormorant-garamond-latin-500-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F;}
 :root { --bg: #F8F6F2; --stone-2: #F3F0EA; --r-lg: 18px; --serif: 'Cormorant Garamond', Georgia, serif; --champ-bg: #EFE7DC; }
 
 /* page title in serif, like the website */

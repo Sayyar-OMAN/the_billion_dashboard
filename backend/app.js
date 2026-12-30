@@ -43,6 +43,13 @@ app.use((req, res, next) => {
   next();
 });
 
+// API answers and downloads carry customer data: never stored by a CDN (Cloudflare caches *.csv by default)
+// or a shared cache. A forwarded answer may still replace this with the upstream service's own header.
+app.use((req, res, next) => {
+  if (/^\/(api|export)(\/|$)/.test(req.path)) res.set('Cache-Control', 'private, no-store');
+  next();
+});
+
 /* ---------- the apps' old paths → new backends (before any body parsing, so bodies pass through untouched) ---------- */
 app.use(['/api/rider', '/api/public'], forward(() => appCfg.passengerApi));
 app.use('/api/driver', forward(() => appCfg.driverApi));

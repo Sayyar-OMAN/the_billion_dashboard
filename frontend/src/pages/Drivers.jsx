@@ -8,8 +8,9 @@ import { Modal, ModalHead, ModalFoot, FormError, formData, validate } from '../c
 import { useI18n } from '../i18n.jsx';
 import { useApp, usePage } from '../state.jsx';
 import { post, patch, enc } from '../api.js';
+import { withBase } from '../base.js';
 
-export const docUrl = (driverId, type) => `/api/drivers/${enc(driverId)}/documents/${enc(type)}/file`;
+export const docUrl = (driverId, type) => withBase(`/api/drivers/${enc(driverId)}/documents/${enc(type)}/file`);
 
 function AddDriverDialog({ cars, onClose }) {
   const { t } = useI18n();
@@ -128,7 +129,7 @@ export default function Drivers() {
                 <tr key={x.id}>
                   <td><span className="who"><span className="avatar avatar--sm">{initials(x.name)}</span><span>{x.name}<small dir="ltr">{x.phone}</small></span></span></td>
                   <td><Pill kind="driverStatus" value={x.status} /></td>
-                  <td>{x.car ? <span className="who"><img className="thumb" src={x.car.photo} alt="" /><span>{x.car.model.replace('Mercedes-Benz ', '')}<small className="mono">{x.car.plate}</small></span></span> : '—'}</td>
+                  <td>{x.car ? <span className="who"><img className="thumb" src={withBase(x.car.photo)} alt="" /><span>{x.car.model.replace('Mercedes-Benz ', '')}<small className="mono">{x.car.plate}</small></span></span> : '—'}</td>
                   <td className="num mono">{Number(x.rating || 0).toFixed(1)}</td>
                   <td className="num mono">{x.tripsWeek}</td>
                   <td>{x.docs === 'expiring'

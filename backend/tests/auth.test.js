@@ -117,3 +117,10 @@ describe('CSV export', () => {
     expect(r.text).toMatch(/"TB-20481","A\. Al Harthy"/);
   });
 });
+
+test('API answers and CSV downloads are never cacheable by a CDN', async () => {
+  const request = require('supertest');
+  const app = require('../app');
+  expect((await request(app).get('/api/health')).headers['cache-control']).toBe('private, no-store');
+  expect((await request(app).get('/export/payments.csv')).headers['cache-control']).toBe('private, no-store');
+});

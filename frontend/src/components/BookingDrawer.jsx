@@ -5,6 +5,7 @@ import Pill from './Pill.jsx';
 import { useI18n } from '../i18n.jsx';
 import { useApp } from '../state.jsx';
 import { get, post, patch, enc } from '../api.js';
+import { withBase } from '../base.js';
 
 const STEPS = ['accepted', 'on_way', 'arrived', 'on_board', 'completed'];
 const mapUrl = g => g.url || `https://www.google.com/maps?q=${g.lat},${g.lng}`;
@@ -112,7 +113,7 @@ export default function BookingDrawer() {
                       <div><strong>{b.driver.name}</strong><small dir="ltr">{b.driver.phone}</small></div>
                       <span className="rating"><Icon name="star" size={13} />{b.driver.rating}</span>
                     </div>
-                    {car ? <div className="drcar"><img src={car.photo} alt="" /><div><strong>{car.model}</strong><small className="mono">{car.plate}</small></div></div> : null}
+                    {car ? <div className="drcar"><img src={withBase(car.photo)} alt="" /><div><strong>{car.model}</strong><small className="mono">{car.plate}</small></div></div> : null}
                     {b.driver.loc && b.status === 'on_way' ? (
                       <p className="meta"><a className="link" href={`https://www.google.com/maps?q=${b.driver.loc.lat},${b.driver.loc.lng}`} target="_blank" rel="noopener noreferrer"><Icon name="navigation" size={14} />{t('v2.drawer.liveLocation')} · {time(b.driver.loc.at)}</a></p>
                     ) : null}

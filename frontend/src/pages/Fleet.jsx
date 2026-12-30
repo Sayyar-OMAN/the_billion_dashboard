@@ -8,6 +8,7 @@ import { Modal, ModalHead, ModalFoot, FormError, formData } from '../components/
 import { useI18n } from '../i18n.jsx';
 import { useApp, usePage } from '../state.jsx';
 import { post, patch, enc } from '../api.js';
+import { withBase } from '../base.js';
 import { pickPhoto } from '../lib/photo.js';
 
 const USES = ['first', 'business', 'van', 'rental'];
@@ -18,7 +19,7 @@ function CarDialog({ mode, car, onClose }) {
   const { toast, reloadWith } = useApp();
   const isNew = mode === 'new';
   const [photo, setPhoto] = useState(null);           // new data URL
-  const [preview, setPreview] = useState(isNew ? '' : car.photo || '');
+  const [preview, setPreview] = useState(isNew ? '' : withBase(car.photo || ''));
   const [removePhoto, setRemovePhoto] = useState(false);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
@@ -82,7 +83,7 @@ function PlanDialog({ cars, onClose }) {
           <tbody>
             {rows.map(c => {
               const left = c.serviceDueKm - c.km;
-              return <tr key={c.id}><td><span className="who"><img className="thumb" src={c.photo} alt="" />{c.model}</span></td><td className="mono">{c.plate}</td><td className="num mono">{num(c.km, 0)}</td><td className={(c.serviceNote || left < 500 ? 'warn' : 'muted') + ' small'}>{c.serviceNote ? t('fleet.serviceToday') : t('fleet.kmLeft', { km: num(left, 0) })}</td></tr>;
+              return <tr key={c.id}><td><span className="who"><img className="thumb" src={withBase(c.photo)} alt="" />{c.model}</span></td><td className="mono">{c.plate}</td><td className="num mono">{num(c.km, 0)}</td><td className={(c.serviceNote || left < 500 ? 'warn' : 'muted') + ' small'}>{c.serviceNote ? t('fleet.serviceToday') : t('fleet.kmLeft', { km: num(left, 0) })}</td></tr>;
             })}
           </tbody>
         </table>
@@ -142,7 +143,7 @@ export default function Fleet() {
           return (
             <article key={c.id} className={'carcard card reveal' + (filter !== 'all' && c.status !== filter ? ' is-hidden' : '')} style={{ '--d': i % 6 }} data-status={c.status}>
               <div className="carcard__img">
-                <img src={c.photo} alt={c.model} loading="lazy" />
+                <img src={withBase(c.photo)} alt={c.model} loading="lazy" />
                 <button className={'carcard__photo' + (photoBusy === c.id ? ' is-busy' : '')} type="button" onClick={() => changePhoto(c)} aria-label={t('v2.fleet.changePhoto')}><Icon name="plus" size={14} /><span>{t('v2.fleet.changePhoto')}</span></button>
               </div>
               <div className="carcard__head">

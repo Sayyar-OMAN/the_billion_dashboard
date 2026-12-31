@@ -29,19 +29,22 @@ async function autoAssign() {
   const { waiting, drivers: free } = await dispatch();
   const done = [];
   const pool = free.filter(d => d.status === 'available'); // auto-assign uses online drivers only
+  const given = new Map(); // driver id → trips given in this run
   // a driver who declined a job in the app is not given it again
   const declined = new Set((await db.q('SELECT ref, driver_id FROM booking_declines')).map(x => x.ref + '|' + x.driver_id));
   for (const b of waiting.sort((a, c) => a.pickupAt.localeCompare(c.pickupAt))) {
-    // online drivers who did not decline it: car of the booked class first, then the nearest known position, then rating;
-    // a driver who already has an overlapping trip is skipped (the assign refuses it)
+    // online drivers who did not decline it: car of the booked class first, then fewest trips given in this run
+    // (spreads the work), then the nearest known position, then rating. A driver can get several trips as long as
+    // they do not overlap: one that would overlap is skipped (the assign refuses it with 409).
     const far = d => km(d.loc, b.pickupGeo) ?? 1e6;
     const order = pool.filter(d => !declined.has(b.ref + '|' + d.id))
-      .sort((x, y) => Number(!!(y.car && y.car.use === b.classId)) - Number(!!(x.car && x.car.use === b.classId)) || far(x) - far(y) || y.rating - x.rating);
+      .sort((x, y) => Number(!!(y.car && y.car.use === b.classId)) - Number(!!(x.car && x.car.use === b.classId))
+        || (given.get(x.id) || 0) - (given.get(y.id) || 0) || far(x) - far(y) || y.rating - x.rating);
     if (!pool.length) break;
     for (const d of order) {
       try { await assign(b.ref, d.id); } catch (e) { if (e.status === 409) continue; throw e; }
       done.push({ ref: b.ref, driver: d.name });
-      pool.splice(pool.indexOf(d), 1);
+      given.set(d.id, (given.get(d.id) || 0) + 1);
       break;
     }
   }

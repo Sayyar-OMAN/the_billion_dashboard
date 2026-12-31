@@ -140,7 +140,7 @@ describe('assign + auto-assign', () => {
       await db.run('UPDATE bookings SET pickup_at = ? WHERE ref = ?', [new Date(Date.now() + 3 * 3600e3), 'TB-20490']);
     }
   });
-  test('auto-assign: each waiting job gets one different available driver (class match first)', async () => {
+  test('auto-assign: waiting jobs go to online drivers, never two overlapping trips for one driver (class match first)', async () => {
     // TB-20490 (declined by d7 in the seed) is the first waiting job; d7 is free and drives the nearest matching car otherwise
     await db.run('UPDATE bookings SET pickup_at = ? WHERE ref = ?', [new Date(Date.now() + 10 * 60e3), 'TB-20490']);
     await db.run("UPDATE drivers SET status = 'available' WHERE id = 'd7'");
@@ -154,10 +154,17 @@ describe('assign + auto-assign', () => {
     const t90 = await row('TB-20490');
     expect(t90.driver_id).toBeTruthy();
     expect(t90.driver_id).not.toBe('d7');
-    const names = r.body.assigned.map(a => a.driver);
-    expect(new Set(names).size).toBe(names.length);
     for (const a of r.body.assigned) expect((await row(a.ref)).status).toBe('assigned');
-    const again = await s('post', '/api/auto-assign', {});
-    expect(again.body.assigned.length).toBeLessThanOrEqual(Math.max(0, before.waiting.length - before.drivers.length));
+    // no driver ends up with two trips that overlap (2 h each, by-the-hour: their hours)
+    const busy = await db.q("SELECT driver_id, pickup_at, hours FROM bookings WHERE status IN ('assigned', 'on_way') AND driver_id IS NOT NULL");
+    const span = x => (Number(x.hours) > 0 ? Number(x.hours) : 2) * 3600e3;
+    for (const x of busy) for (const y of busy) {
+      if (x === y || x.driver_id !== y.driver_id) continue;
+      const a0 = new Date(x.pickup_at).getTime(), b0 = new Date(y.pickup_at).getTime();
+      expect(a0 < b0 + span(y) && b0 < a0 + span(x)).toBe(false);
+    }
+    // only online drivers were used
+    const online = new Set(before.drivers.filter(d => d.status === 'available').map(d => d.name));
+    for (const a of r.body.assigned) expect(online.has(a.driver)).toBe(true);
   });
 });

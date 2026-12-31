@@ -12,9 +12,13 @@ const proxy = {
 // BASE_PATH=/thebillion-dashboard npm run build → assets under that prefix (see src/base.js)
 const base = ('/' + String(process.env.BASE_PATH || '').replace(/^\/+|\/+$/g, '') + '/').replace(/^\/\/$/, '/');
 
+// Cloudflare keeps /css/* for 7 days: give the stylesheet links a version that changes with each build
+const v = Date.now().toString(36);
+const cssVersion = { name: 'css-version', transformIndexHtml: { order: 'post', handler: html => html.replace(/(href="[^"]*\/css\/[\w.-]+\.css)"/g, `$1?v=${v}"`) } };
+
 export default defineConfig({
   base,
-  plugins: [react()],
+  plugins: [react(), cssVersion],
   server: { port: 5173, strictPort: true, proxy },
   preview: { port: 4173, proxy },
   build: { outDir: 'dist', sourcemap: false }

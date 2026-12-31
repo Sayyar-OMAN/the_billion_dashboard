@@ -10,7 +10,11 @@ async function dispatch(P = null) {
   // every driver: online first, then on a trip, then offline (a later trip can go to any of them; the server refuses overlaps).
   // Distance to a pickup is worked out on the page from the driver's last GPS point (loc), which the app sends during trips.
   const rank = { available: 0, on_trip: 1, off: 2 };
-  const drivers = P.drivers.map(d => ({ ...publicDriver(d), car: P.car.get(d.carId) || undefined }))
+  // each driver's running trips, so the page can show who is busy at a booking's time (the assign refuses overlaps)
+  const busy = await db.q("SELECT ref, driver_id, pickup_at, hours FROM bookings WHERE driver_id IS NOT NULL AND status IN ('assigned', 'confirmed', 'on_way') AND pickup_at > ?",
+    [new Date(Date.now() - 24 * 3600e3)]);
+  const tripsOf = id => busy.filter(t => t.driver_id === id).map(t => ({ ref: t.ref, pickupAt: new Date(t.pickup_at).toISOString(), hours: t.hours ? Number(t.hours) : null }));
+  const drivers = P.drivers.map(d => ({ ...publicDriver(d), car: P.car.get(d.carId) || undefined, trips: tripsOf(d.id) }))
     .sort((a, b) => (rank[a.status] ?? 3) - (rank[b.status] ?? 3) || b.rating - a.rating || a.name.localeCompare(b.name));
   return { waiting, drivers };
 }

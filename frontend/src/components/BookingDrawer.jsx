@@ -6,7 +6,7 @@ import { useI18n } from '../i18n.jsx';
 import { useApp } from '../state.jsx';
 import { get, post, patch, enc } from '../api.js';
 import { withBase } from '../base.js';
-import { rankDrivers, whereText, statusKey } from '../lib/drivers.js';
+import { rankDrivers, whereText, statusKey, blocked, blockedText } from '../lib/drivers.js';
 import TripMap from './TripMap.jsx';
 
 const STEPS = ['accepted', 'on_way', 'arrived', 'on_board', 'completed'];
@@ -141,7 +141,7 @@ export default function BookingDrawer() {
                       drivers.length ? (
                         <div className="assignrow" style={{ marginTop: 10 }}>
                           <select ref={sel} key={b.ref + 'chg'} aria-label={t('drawer.choose')}>
-                            {drivers.map(d => <option key={d.id} value={d.id}>{d.name} · {t('v2.near.' + statusKey(d.status))}{d.car ? ' · ' + d.car.model.replace('Mercedes-Benz ', '') : ''} · {whereText(t, d, b)}</option>)}
+                            {drivers.map(d => { const no = blocked(d, b); return <option key={d.id} value={d.id} disabled={!!no}>{d.name} · {no ? blockedText(t, no) : `${t('v2.near.' + statusKey(d.status))}${d.car ? ' · ' + d.car.model.replace('Mercedes-Benz ', '') : ''} · ${whereText(t, d, b)}`}</option>; })}
                           </select>
                           <button className={'btn btn--ink' + bz('assign')} type="button" onClick={assign}>{t('v2.drawer.changeTo')}</button>
                         </div>
@@ -157,7 +157,7 @@ export default function BookingDrawer() {
                   drivers.length ? (
                     <div className="assignrow">
                       <select ref={sel} key={b.ref} aria-label={t('drawer.choose')}>
-                        {drivers.map(d => <option key={d.id} value={d.id}>{d.name} · {t('v2.near.' + statusKey(d.status))}{d.car ? ' · ' + d.car.model.replace('Mercedes-Benz ', '') : ''} · {whereText(t, d, b)}</option>)}
+                        {drivers.map(d => { const no = blocked(d, b); return <option key={d.id} value={d.id} disabled={!!no}>{d.name} · {no ? blockedText(t, no) : `${t('v2.near.' + statusKey(d.status))}${d.car ? ' · ' + d.car.model.replace('Mercedes-Benz ', '') : ''} · ${whereText(t, d, b)}`}</option>; })}
                       </select>
                       <button className={'btn btn--ink' + bz('assign')} type="button" onClick={assign}>{t('drawer.assign')}</button>
                     </div>

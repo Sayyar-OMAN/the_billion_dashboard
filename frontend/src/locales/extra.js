@@ -4,7 +4,7 @@ export default {
     trip: { dropoffOnly: 'Drop-off only (no pickup point)', noRoute: 'No road route found: straight line shown', mapFailed: 'Google Maps could not be loaded.',
       carOnMap: 'car on the map', openGoogle: 'Open in Google Maps' },
     near: {
-      title: 'Drivers for this booking', online: 'Online', onTrip: 'On a trip', offline: 'Offline',
+      title: 'Drivers for this booking', busy: 'Busy then ({ref})', docs: 'Licence or permit ends before this trip', online: 'Online', onTrip: 'On a trip', offline: 'Offline',
       from: '{km} km from the pickup', seen: 'seen {ago}', noLoc: 'No location yet (sent from the app during trips)',
       now: 'just now', minAgo: '{n} min ago', hAgo: '{n} h ago', dAgo: '{n} days ago',
       route: 'Route {km} km · about {min} min', routing: 'Finding the route…', noPoint: 'No map point for this pickup', pickupOnly: 'Pickup only (no drop-off point)'
@@ -25,7 +25,7 @@ export default {
     trip: { dropoffOnly: 'الوجهة فقط (بدون نقطة انطلاق)', noRoute: 'لم يوجد طريق: خط مستقيم', mapFailed: 'تعذر تحميل خرائط Google.',
       carOnMap: 'السيارة على الخريطة', openGoogle: 'افتح في خرائط Google' },
     near: {
-      title: 'السائقون لهذا الحجز', online: 'متصل', onTrip: 'في رحلة', offline: 'غير متصل',
+      title: 'السائقون لهذا الحجز', busy: 'مشغول بهذا الوقت ({ref})', docs: 'الرخصة أو التصريح ينتهي قبل الرحلة', online: 'متصل', onTrip: 'في رحلة', offline: 'غير متصل',
       from: '{km} كم من نقطة الانطلاق', seen: 'آخر موقع {ago}', noLoc: 'لا يوجد موقع بعد (يرسله التطبيق أثناء الرحلات)',
       now: 'الآن', minAgo: 'قبل {n} د', hAgo: 'قبل {n} س', dAgo: 'قبل {n} أيام',
       route: 'المسار {km} كم · حوالي {min} د', routing: 'جاري رسم المسار…', noPoint: 'لا توجد نقطة على الخريطة لهذا العنوان', pickupOnly: 'نقطة الانطلاق فقط (بدون وجهة)'

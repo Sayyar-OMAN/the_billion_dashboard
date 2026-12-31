@@ -33,9 +33,14 @@ async function recordPayout(user) {
   const p = await payments();
   if (!p.kpi.dueDrivers) throw new Error('Nothing is due');
   const now = new Date();
+  // the payout covers every trip it paid: if a paid trip's time is later than now (an old trip closed without a finish
+  // time counts at its pickup), the marker moves past it, so it is never owed twice
+  const since = p.lastPayout || '1970-01-01';
+  const paid = (await loadBookings()).filter(b => (b.status === 'completed' || b.noShow) && b.driverId && doneAt(b) > since);
+  const until = [now.toISOString(), ...paid.map(doneAt)].sort().pop();
   await db.tx(async c => {
     await c.run('INSERT INTO payouts (at, amount, trips, by_user) VALUES (?, ?, ?, ?)', [now, p.kpi.dueDrivers, p.kpi.owedCount, user?.email || '']);
-    await setMeta(c, 'lastDriverPayout', now.toISOString());
+    await setMeta(c, 'lastDriverPayout', until);
     await trips.log(c, 'payout', `Drivers paid ${p.kpi.dueDrivers}`);
   });
   return { amount: p.kpi.dueDrivers };

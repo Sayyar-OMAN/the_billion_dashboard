@@ -61,6 +61,9 @@ test('dispatch: waiting jobs need a driver; every driver listed, online first, t
   expect(new Set(d.drivers.map(x => x.status))).toEqual(new Set(['available', 'on_trip', 'off']));
   expect(d.drivers.find(x => x.id === 'd1').loc).toMatchObject({ lat: 23.6012, lng: 58.2901 }); // last GPS point, for the map
   expect(d.drivers.every(x => x.pin === undefined)).toBe(true);
+  // each driver's running trips (for "busy then" on the page): d5 drives TB-20484
+  expect(d.drivers.find(x => x.id === 'd5').trips).toEqual(expect.arrayContaining([expect.objectContaining({ ref: 'TB-20484', pickupAt: expect.any(String) })]));
+  expect(d.drivers.find(x => x.id === 'd6').trips).toEqual([]);
 });
 test('fleet + drivers (no PIN hashes)', async () => {
   const f = (await get('/api/fleet')).body.f;

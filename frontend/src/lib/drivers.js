@@ -9,12 +9,28 @@ export function km(a, b) {
 }
 
 const RANK = { available: 0, on_trip: 1, off: 2 };
+
+// the server's assign rules, so the page can say beforehand why a driver cannot take booking b:
+// a trip of theirs overlaps it (2 h each, by-the-hour: their hours), or their licence / permit ends before its day
+const busyMs = x => (Number(x.hours) > 0 ? Number(x.hours) : 2) * 3600e3;
+const muscatDay = iso => new Date(new Date(iso).getTime() + 4 * 3600e3).toISOString().slice(0, 10);
+/** null when driver d can take booking b, else { kind: 'busy', ref } or { kind: 'docs' } */
+export function blocked(d, b) {
+  if (!b || !b.pickupAt) return null;
+  const day = muscatDay(b.pickupAt);
+  if ((d.licenceExpiry && d.licenceExpiry.slice(0, 10) < day) || (d.permitExpiry && d.permitExpiry.slice(0, 10) < day)) return { kind: 'docs' };
+  const start = Date.parse(b.pickupAt), end = start + busyMs(b);
+  const t = (d.trips || []).find(x => x.ref !== b.ref && Date.parse(x.pickupAt) < end && start < Date.parse(x.pickupAt) + busyMs(x));
+  return t ? { kind: 'busy', ref: t.ref } : null;
+}
+/** "Busy then (TB-…)" / "Licence or permit ends before this trip" */
+export const blockedText = (t, r) => (r.kind === 'busy' ? t('v2.near.busy', { ref: r.ref }) : t('v2.near.docs'));
 const matches = (d, b) => !!(b && b.classId && d.car && d.car.use === b.classId);
 
 /** drivers in the order to offer them for booking b: car of the booked class, online, nearest known position, rating */
 export function rankDrivers(drivers, b) {
   const far = d => km(d.loc, b && b.pickupGeo) ?? 1e6;
-  return [...drivers].sort((x, y) => Number(matches(y, b)) - Number(matches(x, b)) || (RANK[x.status] ?? 3) - (RANK[y.status] ?? 3) || far(x) - far(y) || (y.rating || 0) - (x.rating || 0));
+  return [...drivers].sort((x, y) => Number(!!blocked(x, b)) - Number(!!blocked(y, b)) || Number(matches(y, b)) - Number(matches(x, b)) || (RANK[x.status] ?? 3) - (RANK[y.status] ?? 3) || far(x) - far(y) || (y.rating || 0) - (x.rating || 0));
 }
 export { matches as classMatch };
 

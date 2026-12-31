@@ -6,7 +6,7 @@ import { TopActions } from '../components/Layout.jsx';
 import { useI18n } from '../i18n.jsx';
 import { useApp, usePage } from '../state.jsx';
 import { post } from '../api.js';
-import { rankDrivers, whereText, statusKey, classMatch } from '../lib/drivers.js';
+import { rankDrivers, whereText, statusKey, classMatch, blocked, blockedText } from '../lib/drivers.js';
 import { loadGoogleMaps, MAP_STYLES } from '../lib/gmaps.js';
 
 /**
@@ -185,17 +185,18 @@ export default function Dispatch() {
           )}
           <div className="drivers-near">
             {!list.length ? <p className="empty card">{t('dispatch.noDrivers')}</p> : null}
-            {list.map((dr, i) => (
-              <div key={dr.id} className={'near card reveal' + (best && best.id === dr.id ? ' is-best' : '')} style={{ '--d': i, ...(leaving?.driverId === dr.id ? { opacity: 0 } : {}) }} data-driver={dr.id}>
+            {list.map((dr, i) => { const no = blocked(dr, selected); return (
+              <div key={dr.id} className={'near card reveal' + (best && best.id === dr.id && !no ? ' is-best' : '') + (no ? ' is-blocked' : '')} style={{ '--d': i, ...(leaving?.driverId === dr.id ? { opacity: 0 } : {}) }} data-driver={dr.id}>
                 <span className="avatar">{initials(dr.name)}</span>
                 <div className="near__txt">
                   <strong>{dr.name} <span className="rating"><Icon name="star" size={13} />{Number(dr.rating || 0).toFixed(1)}</span><span className="tag tag--match" hidden={!classMatch(dr, selected)}>{t('dispatch.match')}</span></strong>
                   <small><span className={'dstat dstat--' + dr.status}>{t('v2.near.' + statusKey(dr.status))}</span>{dr.car ? ' · ' + dr.car.model.replace('Mercedes-Benz ', '') : ''} · {whereText(t, dr, selected)}</small>
                   {dr.car ? <span className="plate mono">{dr.car.plate}</span> : null}
+                  {no ? <small className="blocked-note">{blockedText(t, no)}</small> : null}
                 </div>
-                <button className={'btn btn--line btn--sm' + (busy === dr.id ? ' is-busy' : '')} type="button" data-assign-driver={dr.id} onClick={() => assign(dr)}>{t('dispatch.assign')}</button>
+                <button className={'btn btn--line btn--sm' + (busy === dr.id ? ' is-busy' : '')} type="button" data-assign-driver={dr.id} disabled={!!no} title={no ? blockedText(t, no) : undefined} onClick={() => assign(dr)}>{t('dispatch.assign')}</button>
               </div>
-            ))}
+            ); })}
           </div>
         </div>
       </section>

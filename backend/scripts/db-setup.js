@@ -2,7 +2,8 @@
  * Creates the database (DB_NAME) and its tables, then adds demo data when it is empty.
  *
  *   npm run db:setup            create database + tables (if missing) and seed an empty database
- *   npm run db:setup -- --reset  ERASE all rows in DB_NAME and seed again (only for *_staging databases)
+ *   npm run db:setup -- --reset  ERASE all rows in DB_NAME and seed again: a *_test_staging database only,
+ *                                any other *_staging database also needs --yes-wipe-shared-data
  *
  * Safety: refuses any DB_NAME that does not end with "_staging", and never touches any other database.
  */
@@ -15,6 +16,13 @@ const { seed } = require('./seed');
 
 const NAME = process.env.DB_NAME || '';
 const RESET = process.argv.includes('--reset');
+// --reset wipes every row: allowed on its own only for a test database (*_test_staging). The shared staging database
+// (the one the server and the apps use) needs --yes-wipe-shared-data too, so it is never wiped by a habit or a typo.
+if (RESET && !/_test_staging$/.test(NAME) && !process.argv.includes('--yes-wipe-shared-data')) {
+  console.error(`[db] --reset would ERASE every booking, customer and driver in "${NAME}" (not a *_test_staging database).\n` +
+    '[db] Nothing was changed. If this is really wanted: node scripts/db-setup.js --reset --yes-wipe-shared-data');
+  process.exit(1);
+}
 
 (async () => {
   if (!/^[a-z0-9_]+_staging$/.test(NAME)) {

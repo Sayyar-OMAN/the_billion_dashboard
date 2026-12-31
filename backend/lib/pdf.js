@@ -109,6 +109,8 @@ const dateText = (d, lang, withTime = false) => {
     timeZone: 'Asia/Muscat', day: 'numeric', month: 'long', year: 'numeric', ...(withTime ? { hour: '2-digit', minute: '2-digit', hour12: false } : {})
   }).format(x);
 };
-const money = n => 'OMR ' + Number(n || 0).toFixed(3);
+/** 1157 → 1,157.000 (Western digits, three decimals as the rial has) */
+const amount = n => Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 3, maximumFractionDigits: 3 });
+const money = n => 'OMR ' + amount(n);
 
-module.exports = { newDoc, text, line, widthOf, iso, toBuffer, dateText, money, visualRuns };
+module.exports = { newDoc, text, line, widthOf, iso, toBuffer, dateText, money, amount, visualRuns };

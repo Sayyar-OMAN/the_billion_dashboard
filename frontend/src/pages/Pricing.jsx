@@ -127,7 +127,9 @@ export default function Pricing() {
     } catch (ex) { toast(ex.message, 'error'); setBusy(false); }
   }
 
+  // the Edit dialog has its own <form>, so it sits next to the price form, never inside it
   return (
+    <>
     <form className="pricing" noValidate onSubmit={save}>
       <section className="card card--flush reveal">
         <div className="card__head card__head--pad"><h2>{t('pricing.transfers')}</h2></div>
@@ -189,12 +191,12 @@ export default function Pricing() {
         </section>
       </div>
 
-      {edit ? <DetailsDialog key={edit.group + edit.row.id} group={edit.group} row={edit.row} site={site} onClose={() => setEdit(null)} onSaved={detailsSaved} /> : null}
-
       <div className={'savebar' + (dirty ? ' is-on' : '')}>
         <span><Icon name="triangle-alert" size={16} />{t('pricing.unsaved')}</span>
         <div><button className="btn btn--ghost" type="button" onClick={() => setForm(initial)}>{t('pricing.discard')}</button><button className={'btn btn--light' + (busy ? ' is-busy' : '')} type="submit">{t('pricing.save')}</button></div>
       </div>
     </form>
+    {edit ? <DetailsDialog key={edit.group + edit.row.id} group={edit.group} row={edit.row} site={site} onClose={() => setEdit(null)} onSaved={detailsSaved} /> : null}
+    </>
   );
 }

@@ -112,3 +112,4 @@
 @media (min-width: 961px) {
   .dispatch__right { position: sticky; top: 80px; max-height: calc(100vh - 96px); overflow-y: auto; overscroll-behavior: contain; padding-bottom: 8px; scrollbar-width: thin; }
 }
+.dispatch__right { scroll-margin-top: 80px; }

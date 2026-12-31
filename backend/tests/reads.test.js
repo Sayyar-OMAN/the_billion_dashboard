@@ -52,12 +52,15 @@ describe('bookings', () => {
     expect((await get('/api/bookings/TB-NOPE')).status).toBe(404);
   });
 });
-test('dispatch: waiting jobs need a driver; only available drivers, nearest first', async () => {
+test('dispatch: waiting jobs need a driver; every driver listed, online first, then on a trip, then offline', async () => {
   const d = (await get('/api/dispatch')).body.d;
   expect(d.waiting.every(b => b.status === 'awaiting' && b.service !== 'rental')).toBe(true);
-  expect(d.drivers.every(x => x.status === 'available')).toBe(true);
-  const km = d.drivers.map(x => x.distanceKm);
-  expect([...km].sort((a, b) => a - b)).toEqual(km);
+  const rank = { available: 0, on_trip: 1, off: 2 };
+  const ranks = d.drivers.map(x => rank[x.status]);
+  expect([...ranks].sort((a, b) => a - b)).toEqual(ranks);
+  expect(new Set(d.drivers.map(x => x.status))).toEqual(new Set(['available', 'on_trip', 'off']));
+  expect(d.drivers.find(x => x.id === 'd1').loc).toMatchObject({ lat: 23.6012, lng: 58.2901 }); // last GPS point, for the map
+  expect(d.drivers.every(x => x.pin === undefined)).toBe(true);
 });
 test('fleet + drivers (no PIN hashes)', async () => {
   const f = (await get('/api/fleet')).body.f;

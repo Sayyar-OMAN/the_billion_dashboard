@@ -101,3 +101,10 @@
 .stmonth input { height: 34px; padding: 0 10px; border: 1px solid var(--line, #e3e5e9); border-radius: 8px; background: var(--paper, #fff); color: var(--ink); font: inherit; }
 .dr__pdf { justify-self: start; }
 .kpi__value--text { font-size: 22px; line-height: 1.35; font-weight: 600; }
+/* driver status on dispatch cards and in the booking drawer */
+.dstat { display: inline-flex; align-items: center; gap: 5px; font-weight: 500; }
+.dstat::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: #9AA0A6; }
+.dstat--available { color: #1E7F4F; } .dstat--available::before { background: #1E7F4F; }
+.dstat--on_trip { color: #8A6A3E; } .dstat--on_trip::before { background: #B39670; }
+.dstat--off { color: var(--mute); }
+.drv-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }

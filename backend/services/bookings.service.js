@@ -3,6 +3,7 @@ const crypto = require('crypto');
 const db = require('../lib/db');
 const rows = require('../lib/rows');
 const trips = require('../lib/trips');
+const { locate, toGeo } = require('./geo.service');
 const app = require('../config/app');
 const { r3, key8, newId } = require('../lib/util');
 const { loadPeople, loadBookings, enrichWith, sortList } = require('./common.service');
@@ -52,6 +53,8 @@ const REF_ALPHA = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 const reference = () => 'TB-' + Array.from(crypto.randomBytes(6), b => REF_ALPHA[b % REF_ALPHA.length]).join('');
 
 async function createBooking(input) {
+  // map points of the typed addresses (looked up before the transaction, never holding it)
+  const [pickupGeo, dropoffGeo] = await Promise.all([locate(input.pickup), locate(input.dropoff)]).then(g => g.map(toGeo));
   return db.tx(async c => {
     const service = ['transfer', 'hourly', 'city', 'rental', 'airport'].includes(input.service) ? input.service : 'transfer';
     const mk = key8(input.mobile);
@@ -86,9 +89,10 @@ async function createBooking(input) {
     let ref = reference();
     while (await c.one('SELECT ref FROM bookings WHERE ref = ?', [ref])) ref = reference();
     const method = ['card', 'cash', 'invoice', 'visa', 'mastercard', 'apple_pay'].includes(input.method) ? input.method : 'card';
-    await c.run(`INSERT INTO bookings (ref, service, label, customer_id, pickup_at, pickup, dropoff, flight, class_id, car_id, vehicle, hours, days, driver_id, status, amount, price, method, pay_status, source)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, 'dashboard')`, [
+    await c.run(`INSERT INTO bookings (ref, service, label, customer_id, pickup_at, pickup, dropoff, pickup_geo, dropoff_geo, flight, class_id, car_id, vehicle, hours, days, driver_id, status, amount, price, method, pay_status, source)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, 'dashboard')`, [
       ref, service, service === 'transfer' ? 'airport' : service, customer.id, pickupAt, String(input.pickup || '').slice(0, 200), String(input.dropoff || '').slice(0, 200),
+      pickupGeo ? JSON.stringify(pickupGeo) : null, dropoffGeo ? JSON.stringify(dropoffGeo) : null,
       String(input.flight || '').toUpperCase().slice(0, 10), hasCls ? cls.id : '', car ? car.id : '', car ? car.name : hasCls ? cls.cars : '',
       service === 'hourly' ? hours : null, service === 'rental' ? days : null, service === 'rental' ? 'confirmed' : 'awaiting', total, JSON.stringify(price), method,
       method === 'invoice' ? 'invoice' : 'pending'

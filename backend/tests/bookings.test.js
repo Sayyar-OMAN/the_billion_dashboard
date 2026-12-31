@@ -62,6 +62,18 @@ describe('PATCH /api/bookings/:ref (status)', () => {
     expect((await db.one("SELECT status FROM drivers WHERE id = 'd1'")).status).toBe('available');
     expect((await db.one("SELECT status FROM cars WHERE id = 'c1'")).status).toBe('available');
   });
+  test('the order of a trip: completed / cancelled are final, on the way and completed need a driver, a started trip keeps its driver', async () => {
+    const err = async (ref, status) => { const r = await s('patch', '/api/bookings/' + ref, { status }); return [r.status, r.body.error]; };
+    expect(await err('TB-20476', 'awaiting')).toEqual([409, 'This booking is already cancelled: it cannot be changed']);
+    expect(await err('TB-20479', 'on_way')).toEqual([409, 'This booking is already completed: it cannot be changed']);
+    expect(await err('TB-20486', 'on_way')).toEqual([409, 'Assign a driver first']);
+    expect(await err('TB-20486', 'completed')).toEqual([409, 'Assign a driver first']);
+    expect(await err('TB-20486', 'assigned')).toEqual([409, 'Assign a driver first']);
+    // a rental needs no driver: it can be completed straight away (TB-20489 stays as it is: same status → no change)
+    const same = await s('patch', '/api/bookings/TB-20489', { status: 'confirmed' });
+    expect(same.body.booking.status).toBe('confirmed');
+    expect((await row('TB-20486')).status).toBe('awaiting');
+  });
   test('unknown status → 400, unknown booking → 404', async () => {
     expect((await s('patch', '/api/bookings/TB-20490', { status: 'teleported' })).body.error).toBe('Unknown status');
     const r = await s('patch', '/api/bookings/TB-NOPE', { status: 'completed' });
@@ -74,12 +86,59 @@ describe('assign + auto-assign', () => {
     const r = await s('post', '/api/assign', { ref: 'TB-20486', driverId: 'd7' });
     expect(r.body.booking).toMatchObject({ status: 'assigned', driverId: 'd7', vehicle: 'E-Class' });
   });
-  test('driver not available → 400; unknown booking / driver → 404', async () => {
-    expect((await s('post', '/api/assign', { ref: 'TB-20490', driverId: 'd6' })).body.error).toBe('Driver is not available'); // off
-    const nf = await s('post', '/api/assign', { ref: 'TB-NOPE', driverId: 'd7' });
-    expect([nf.status, nf.body.error]).toEqual([404, 'Booking or driver not found']);
-    expect((await s('post', '/api/assign', { ref: 'TB-20490', driverId: 'nope' })).status).toBe(404);
-    expect((await s('post', '/api/assign', {})).status).toBe(404);
+  test('a later trip can go to an offline driver (it waits in their app); the driver can be removed again before the trip starts', async () => {
+    const r = await s('post', '/api/assign', { ref: 'TB-20490', driverId: 'd6' }); // d6 is offline
+    expect(r.status).toBe(200);
+    expect(r.body.booking).toMatchObject({ status: 'assigned', driverId: 'd6' });
+    const back = await s('patch', '/api/bookings/TB-20490', { status: 'awaiting' });
+    expect(back.body.booking).toMatchObject({ status: 'awaiting', driverId: null, tripStep: null });
+  });
+  test('change the driver before the trip starts: the new driver starts fresh, the change is logged', async () => {
+    await db.run("UPDATE bookings SET trip_step = 'accepted', trip_times = ? WHERE ref = 'TB-20486'", [JSON.stringify({ accepted: new Date().toISOString() })]);
+    const r = await s('post', '/api/assign', { ref: 'TB-20486', driverId: 'd2' });
+    expect(r.body.booking).toMatchObject({ status: 'assigned', driverId: 'd2', tripStep: null, tripTimes: {} });
+    const log = await db.one("SELECT text FROM activity WHERE type = 'assign' ORDER BY id DESC LIMIT 1");
+    expect(log.text).toBe('TB-20486: Majid Al Kharusi → Khalid Al Balushi');
+    expect((await s('post', '/api/assign', { ref: 'TB-20486', driverId: 'd2' })).body.booking.driverId).toBe('d2'); // same driver: no change
+    await s('post', '/api/assign', { ref: 'TB-20486', driverId: 'd7' }); // back to d7 for the next tests
+  });
+  test.each([
+    ['unknown booking', { ref: 'TB-NOPE', driverId: 'd7' }, 404, 'Booking not found'],
+    ['unknown driver', { ref: 'TB-20490', driverId: 'nope' }, 404, 'Driver not found'],
+    ['nothing sent', {}, 404, 'Booking not found'],
+    ['cancelled booking', { ref: 'TB-20476', driverId: 'd7' }, 409, 'This booking is already cancelled'],
+    ['completed booking', { ref: 'TB-20479', driverId: 'd7' }, 409, 'This booking is already completed'],
+    ['a rental has no driver', { ref: 'TB-20489', driverId: 'd7' }, 400, 'This booking does not need a driver']
+  ])('%s → %i', async (_, body, status, error) => {
+    const r = await s('post', '/api/assign', body);
+    expect([r.status, r.body.error]).toEqual([status, error]);
+  });
+  test('trip already started (driver on the way / arrived) → 409, the driver stays', async () => {
+    await db.run("UPDATE bookings SET trip_step = 'arrived' WHERE ref = 'TB-20484'");
+    try {
+      const r = await s('post', '/api/assign', { ref: 'TB-20484', driverId: 'd7' });
+      expect([r.status, r.body.error]).toEqual([409, 'The trip has started: the driver cannot be changed now']);
+      const u = await s('patch', '/api/bookings/TB-20484', { status: 'awaiting' });
+      expect([u.status, u.body.error]).toEqual([409, 'The trip has started: the driver cannot be removed now']);
+      expect((await row('TB-20484')).driver_id).toBe('d5');
+    } finally { await db.run("UPDATE bookings SET trip_step = 'accepted' WHERE ref = 'TB-20484'"); }
+  });
+  test('a driver cannot get two trips at the same time, nor a trip after their licence ends', async () => {
+    const t86 = await row('TB-20486'); // d7 has it
+    const lic = (await db.one("SELECT licence_expiry FROM drivers WHERE id = 'd4'")).licence_expiry;
+    await db.run('UPDATE bookings SET pickup_at = ? WHERE ref = ?', [new Date(new Date(t86.pickup_at).getTime() + 60 * 60e3), 'TB-20490']);
+    try {
+      const r = await s('post', '/api/assign', { ref: 'TB-20490', driverId: 'd7' });
+      expect(r.status).toBe(409);
+      expect(r.body.error).toMatch(/^Majid Al Kharusi already has TB-20486 at \d\d:\d\d on \d{4}-\d\d-\d\d$/);
+      await db.run("UPDATE drivers SET licence_expiry = '2020-01-01' WHERE id = 'd4'");
+      const l = await s('post', '/api/assign', { ref: 'TB-20490', driverId: 'd4' });
+      expect([l.status, l.body.error]).toEqual([409, "Yousuf Al Amri's licence ends before this trip"]);
+      expect((await row('TB-20490')).status).toBe('awaiting');
+    } finally {
+      await db.run("UPDATE drivers SET licence_expiry = ? WHERE id = 'd4'", [lic]);
+      await db.run('UPDATE bookings SET pickup_at = ? WHERE ref = ?', [new Date(Date.now() + 3 * 3600e3), 'TB-20490']);
+    }
   });
   test('auto-assign: each waiting job gets one different available driver (class match first)', async () => {
     // TB-20490 (declined by d7 in the seed) is the first waiting job; d7 is free and drives the nearest matching car otherwise

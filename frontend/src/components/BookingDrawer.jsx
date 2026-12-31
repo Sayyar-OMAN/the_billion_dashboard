@@ -6,6 +6,7 @@ import { useI18n } from '../i18n.jsx';
 import { useApp } from '../state.jsx';
 import { get, post, patch, enc } from '../api.js';
 import { withBase } from '../base.js';
+import { rankDrivers, whereText, statusKey } from '../lib/drivers.js';
 
 const STEPS = ['accepted', 'on_way', 'arrived', 'on_board', 'completed'];
 const mapUrl = g => g.url || `https://www.google.com/maps?q=${g.lat},${g.lng}`;
@@ -41,11 +42,17 @@ export default function BookingDrawer() {
     return () => document.removeEventListener('keydown', k);
   }); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const b = data?.b, drivers = data?.drivers || [], car = data?.car;
+  const b = data?.b, car = data?.car;
+  const drivers = b ? rankDrivers((data?.drivers || []).filter(d => d.id !== b.driverId), b) : [];
+  // the driver can be changed or removed until the trip starts
+  const canChange = !!(b && b.driver && ['assigned', 'confirmed'].includes(b.status) && (!b.tripStep || b.tripStep === 'accepted'));
+  const [changing, setChanging] = useState(false);
+  useEffect(() => setChanging(false), [b?.ref, b?.driverId]);
 
   async function assign() {
     setBusy('assign');
-    try { await post('/api/assign', { ref: b.ref, driverId: sel.current.value }); close(); reloadWith(`${b.ref} ✓`); }
+    const name = (drivers.find(d => d.id === sel.current.value) || {}).name || '';
+    try { await post('/api/assign', { ref: b.ref, driverId: sel.current.value }); close(); reloadWith(`${b.ref} → ${name}`); }
     catch (err) { toast(err.message, 'error'); setBusy(''); }
   }
   async function setStatus(status, confirmText) {
@@ -118,6 +125,22 @@ export default function BookingDrawer() {
                     {b.driver.loc && b.status === 'on_way' ? (
                       <p className="meta"><a className="link" href={`https://www.google.com/maps?q=${b.driver.loc.lat},${b.driver.loc.lng}`} target="_blank" rel="noopener noreferrer"><Icon name="navigation" size={14} />{t('v2.drawer.liveLocation')} · {time(b.driver.loc.at)}</a></p>
                     ) : null}
+                    {canChange && !changing ? (
+                      <div className="drv-actions">
+                        <button className="btn btn--line btn--sm" type="button" onClick={() => setChanging(true)}><Icon name="refresh-cw" size={14} />{t('v2.drawer.changeDriver')}</button>
+                        <button className={'btn btn--line btn--sm' + bz('awaiting')} type="button" onClick={() => setStatus('awaiting', t('v2.drawer.confirmRemove'))}><Icon name="x" size={14} />{t('v2.drawer.removeDriver')}</button>
+                      </div>
+                    ) : null}
+                    {canChange && changing ? (
+                      drivers.length ? (
+                        <div className="assignrow" style={{ marginTop: 10 }}>
+                          <select ref={sel} key={b.ref + 'chg'} aria-label={t('drawer.choose')}>
+                            {drivers.map(d => <option key={d.id} value={d.id}>{d.name} · {t('v2.near.' + statusKey(d.status))}{d.car ? ' · ' + d.car.model.replace('Mercedes-Benz ', '') : ''} · {whereText(t, d, b)}</option>)}
+                          </select>
+                          <button className={'btn btn--ink' + bz('assign')} type="button" onClick={assign}>{t('v2.drawer.changeTo')}</button>
+                        </div>
+                      ) : <p className="muted">{t('dispatch.noDrivers')}</p>
+                    ) : null}
                     {Object.keys(tt).length ? (
                       <ol className="steps2">
                         {STEPS.map(s => <li key={s} className={tt[s] ? 'is-done' : ''}><span>{t('v2.steps.' + s)}</span><span className="mono small">{tt[s] ? time(tt[s]) : '—'}</span></li>)}
@@ -128,7 +151,7 @@ export default function BookingDrawer() {
                   drivers.length ? (
                     <div className="assignrow">
                       <select ref={sel} key={b.ref} aria-label={t('drawer.choose')}>
-                        {drivers.map(d => <option key={d.id} value={d.id}>{d.name} · {d.car ? d.car.model.replace('Mercedes-Benz ', '') : ''} · {t('dispatch.away', { km: d.distanceKm })}</option>)}
+                        {drivers.map(d => <option key={d.id} value={d.id}>{d.name} · {t('v2.near.' + statusKey(d.status))}{d.car ? ' · ' + d.car.model.replace('Mercedes-Benz ', '') : ''} · {whereText(t, d, b)}</option>)}
                       </select>
                       <button className={'btn btn--ink' + bz('assign')} type="button" onClick={assign}>{t('drawer.assign')}</button>
                     </div>
@@ -153,7 +176,9 @@ export default function BookingDrawer() {
                 {b.status !== 'on_way' && (b.driver || !b.needsDriver) ? (
                   <button className={'btn btn--line' + bz('on_way')} type="button" onClick={() => setStatus('on_way')}><Icon name="navigation" size={15} />{t('drawer.markOnWay')}</button>
                 ) : null}
-                <button className={'btn btn--line' + bz('completed')} type="button" onClick={() => setStatus('completed')}><Icon name="circle-check" size={15} />{t('drawer.markDone')}</button>
+                {b.driver || !b.needsDriver ? (
+                  <button className={'btn btn--line' + bz('completed')} type="button" onClick={() => setStatus('completed', t('v2.drawer.confirmDone'))}><Icon name="circle-check" size={15} />{t('drawer.markDone')}</button>
+                ) : null}
                 <button className={'btn btn--danger' + bz('cancelled')} type="button" onClick={() => setStatus('cancelled', t('drawer.confirmCancel'))}><Icon name="circle-x" size={15} />{t('drawer.cancel')}</button>
               </div>
             ) : null}

@@ -29,7 +29,8 @@ CREATE TABLE IF NOT EXISTS transfer_classes (
   hourly DECIMAL(10,3) NOT NULL,
   per_km DECIMAL(10,3) NOT NULL DEFAULT 0,
   free_wait SMALLINT NOT NULL DEFAULT 60,
-  img VARCHAR(60) NOT NULL DEFAULT '',
+  img VARCHAR(60) NOT NULL DEFAULT '',     -- stock photo shipped with the website (/img/<img>.webp)
+  photo VARCHAR(300) NOT NULL DEFAULT '',  -- photo uploaded on the dashboard (file server URL); empty → the stock photo
   sort_order SMALLINT NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
@@ -43,7 +44,8 @@ CREATE TABLE IF NOT EXISTS rental_cars (
   per_day DECIMAL(10,3) NOT NULL,
   week DECIMAL(10,3) NOT NULL,      -- price per day when renting 7 days or more
   deposit DECIMAL(10,3) NOT NULL DEFAULT 0,
-  img VARCHAR(60) NOT NULL DEFAULT '',
+  img VARCHAR(60) NOT NULL DEFAULT '',     -- stock photo shipped with the website (/img/<img>.webp)
+  photo VARCHAR(300) NOT NULL DEFAULT '',  -- photo uploaded on the dashboard (file server URL); empty → the stock photo
   sort_order SMALLINT NOT NULL DEFAULT 0
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

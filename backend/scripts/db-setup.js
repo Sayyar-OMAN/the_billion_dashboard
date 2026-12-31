@@ -37,6 +37,13 @@ const RESET = process.argv.includes('--reset');
     await admin.query('ALTER TABLE users ADD COLUMN session_v INT NOT NULL DEFAULT 0 AFTER role');
     console.log('[db] Added users.session_v');
   }
+  for (const t of ['transfer_classes', 'rental_cars']) { // photo uploaded on the dashboard's pricing page
+    const [c] = await admin.query("SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = ? AND TABLE_NAME = ? AND COLUMN_NAME = 'photo'", [NAME, t]);
+    if (!c.length) {
+      await admin.query(`ALTER TABLE \`${t}\` ADD COLUMN photo VARCHAR(300) NOT NULL DEFAULT '' AFTER img`);
+      console.log(`[db] Added ${t}.photo`);
+    }
+  }
   console.log('[db] Tables ready');
 
   if (RESET) {

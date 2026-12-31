@@ -61,10 +61,10 @@ function driver(r, docs = []) {
 }
 
 function transferClass(r) {
-  return { id: r.id, name: r.name, model: r.model, cars: r.cars, seats: r.seats, bags: r.bags, oneWay: Number(r.one_way), airport: Number(r.one_way), hourly: Number(r.hourly), perKm: Number(r.per_km), freeWait: r.free_wait, img: r.img };
+  return { id: r.id, name: r.name, model: r.model, cars: r.cars, seats: r.seats, bags: r.bags, oneWay: Number(r.one_way), airport: Number(r.one_way), hourly: Number(r.hourly), perKm: Number(r.per_km), freeWait: r.free_wait, img: r.img, photo: r.photo || '' };
 }
 function rentalCar(r) {
-  return { id: r.id, name: r.name, type: r.type, year: r.year, seats: r.seats, bags: r.bags, perDay: Number(r.per_day), week: Number(r.week), deposit: Number(r.deposit), img: r.img };
+  return { id: r.id, name: r.name, type: r.type, year: r.year, seats: r.seats, bags: r.bags, perDay: Number(r.per_day), week: Number(r.week), deposit: Number(r.deposit), img: r.img, photo: r.photo || '' };
 }
 function airportService(r) {
   return { id: r.id, name: r.name, desc: r.descr, icon: r.icon, img: r.img || undefined, price: Number(r.price), live: !!r.live };

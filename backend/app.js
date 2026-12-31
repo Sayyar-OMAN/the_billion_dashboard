@@ -21,6 +21,7 @@ const isProd = process.env.NODE_ENV === 'production';
 const DIST = path.resolve(process.env.FRONTEND_DIST || path.join(__dirname, '..', 'frontend', 'dist'));
 const origin = u => { try { return new URL(u).origin; } catch { return null; } };
 const FILES_ORIGIN = origin(process.env.FILE_PUBLIC_URL || appCfg.fileServer.url);
+const WEBSITE_ORIGIN = origin(process.env.WEBSITE_URL || ''); // stock photos of classes and rental cars live on the website
 
 // TRUST_PROXY = how many proxies (nginx, load balancer) sit in front of this server.
 // Unset/empty → none: X-Forwarded-For is ignored, so it cannot be used to dodge the rate limits.
@@ -66,16 +67,17 @@ app.use(helmet({
   contentSecurityPolicy: {
     directives: {
       defaultSrc: ["'self'"], scriptSrc: ["'self'", ...G.script], styleSrc: ["'self'", "'unsafe-inline'", ...G.style], styleSrcAttr: ["'unsafe-inline'"],
-      imgSrc: ["'self'", 'data:', 'blob:', ...(FILES_ORIGIN ? [FILES_ORIGIN] : []), ...G.img], fontSrc: ["'self'", ...G.font], connectSrc: ["'self'", ...G.connect], workerSrc: ["'self'", 'blob:'],
+      imgSrc: ["'self'", 'data:', 'blob:', ...(FILES_ORIGIN ? [FILES_ORIGIN] : []), ...(WEBSITE_ORIGIN ? [WEBSITE_ORIGIN] : []), ...G.img], fontSrc: ["'self'", ...G.font], connectSrc: ["'self'", ...G.connect], workerSrc: ["'self'", 'blob:'],
       formAction: ["'self'"], frameAncestors: ["'none'"], upgradeInsecureRequests: isProd ? [] : null
     }
   },
   crossOriginResourcePolicy: { policy: 'same-site' }
 }));
 app.use(compression());
-// car photos arrive as resized data URLs, so only /api/cars accepts larger bodies
+// car photos arrive as resized data URLs, so only /api/cars and a class / rental car's details accept larger bodies
 const jsonSmall = express.json({ limit: '50kb' }), jsonPhoto = express.json({ limit: '8mb' });
-app.use((req, res, next) => (/^\/api\/cars(\/|$)/.test(req.path) ? jsonPhoto : jsonSmall)(req, res, next));
+const PHOTO_PATHS = /^\/api\/(cars(\/|$)|pricing\/(transfer|rental)\/[^/]+$)/;
+app.use((req, res, next) => (PHOTO_PATHS.test(req.path) ? jsonPhoto : jsonSmall)(req, res, next));
 
 /* ---------- API + downloads ---------- */
 app.use(routes);

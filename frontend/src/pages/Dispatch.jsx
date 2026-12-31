@@ -7,22 +7,7 @@ import { useI18n } from '../i18n.jsx';
 import { useApp, usePage } from '../state.jsx';
 import { post } from '../api.js';
 import { rankDrivers, whereText, statusKey, classMatch } from '../lib/drivers.js';
-
-/* ---------- Google Maps JS (only when the backend gives a browser key) ---------- */
-let gmapsPromise = null;
-function loadGoogleMaps(key, lang) {
-  if (window.google?.maps?.Map) return Promise.resolve(window.google.maps);
-  if (gmapsPromise) return gmapsPromise;
-  gmapsPromise = new Promise((resolve, reject) => {
-    window.__tbInitMap = () => resolve(window.google.maps);
-    const s = document.createElement('script');
-    s.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(key)}&callback=__tbInitMap&loading=async&language=${lang === 'ar' ? 'ar' : 'en'}&region=OM`;
-    s.async = true;
-    s.onerror = () => { gmapsPromise = null; reject(new Error('load')); };
-    document.head.appendChild(s);
-  });
-  return gmapsPromise;
-}
+import { loadGoogleMaps, MAP_STYLES } from '../lib/gmaps.js';
 
 /**
  * One map for the page: every waiting pickup as a small dot; the selected booking as A (pickup) → B (drop-off)
@@ -41,14 +26,7 @@ function GoogleMap({ apiKey, lang, center, jobs, drivers, selected, onRoute }) {
       if (gone || !el.current) return;
       const map = new g.Map(el.current, {
         center: center || { lat: 23.588, lng: 58.3829 }, zoom: 11, disableDefaultUI: true, zoomControl: true, clickableIcons: false,
-        styles: [
-          { elementType: 'geometry', stylers: [{ color: '#f3f1ec' }] },
-          { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#ffffff' }] },
-          { featureType: 'road.highway', elementType: 'geometry', stylers: [{ color: '#e9e2d4' }] },
-          { featureType: 'water', elementType: 'geometry', stylers: [{ color: '#dfe6ea' }] },
-          { featureType: 'poi', stylers: [{ visibility: 'off' }] },
-          { elementType: 'labels.text.fill', stylers: [{ color: '#666665' }] }
-        ]
+        styles: MAP_STYLES
       });
       G.current = { g, map, dots: [], drv: [], sel: [], line: null, svc: new g.DirectionsService(), renderer: null };
       setReady(true);

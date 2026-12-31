@@ -7,6 +7,7 @@ import { useApp } from '../state.jsx';
 import { get, post, patch, enc } from '../api.js';
 import { withBase } from '../base.js';
 import { rankDrivers, whereText, statusKey } from '../lib/drivers.js';
+import TripMap from './TripMap.jsx';
 
 const STEPS = ['accepted', 'on_way', 'arrived', 'on_board', 'completed'];
 const mapUrl = g => g.url || `https://www.google.com/maps?q=${g.lat},${g.lng}`;
@@ -92,7 +93,12 @@ export default function BookingDrawer() {
                 {b.hours ? <span><Icon name="hourglass" size={14} />{t('drawer.hours', { n: b.hours })}</span> : null}
                 {b.days ? <span><Icon name="key-round" size={14} />{t('drawer.days', { n: b.days })}</span> : null}
               </p>
-              {(b.pickupGeo || b.dropoffGeo) ? (
+              {(b.pickupGeo || b.dropoffGeo) && config?.googleMapsKey ? (
+                <TripMap key={b.ref} apiKey={config.googleMapsKey} pickup={b.pickupGeo} dropoff={b.dropoffGeo}
+                  car={b.status === 'on_way' && b.driver?.loc ? { lat: b.driver.loc.lat, lng: b.driver.loc.lng } : null} />
+              ) : null}
+              {!b.pickupGeo && !b.dropoffGeo && b.needsDriver ? <p className="meta muted">{t('v2.near.noPoint')}</p> : null}
+              {(b.pickupGeo || b.dropoffGeo) && !config?.googleMapsKey ? (
                 <p className="meta">
                   {b.pickupGeo ? <a className="link" href={mapUrl(b.pickupGeo)} target="_blank" rel="noopener noreferrer"><Icon name="map-pin" size={14} />{t('v2.drawer.pickupMap')}</a> : null}
                   {b.dropoffGeo ? <a className="link" href={mapUrl(b.dropoffGeo)} target="_blank" rel="noopener noreferrer"><Icon name="map-pin" size={14} />{t('v2.drawer.dropoffMap')}</a> : null}

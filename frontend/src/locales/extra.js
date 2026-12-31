@@ -1,6 +1,8 @@
 // A few texts the React version needs that the EJS pages did not have (merged into t('v2.…')).
 export default {
   en: {
+    trip: { dropoffOnly: 'Drop-off only (no pickup point)', noRoute: 'No road route found: straight line shown', mapFailed: 'Google Maps could not be loaded.',
+      carOnMap: 'car on the map', openGoogle: 'Open in Google Maps' },
     near: {
       title: 'Drivers for this booking', online: 'Online', onTrip: 'On a trip', offline: 'Offline',
       from: '{km} km from the pickup', seen: 'seen {ago}', noLoc: 'No location yet (sent from the app during trips)',
@@ -20,6 +22,8 @@ export default {
     }
   },
   ar: {
+    trip: { dropoffOnly: 'الوجهة فقط (بدون نقطة انطلاق)', noRoute: 'لم يوجد طريق: خط مستقيم', mapFailed: 'تعذر تحميل خرائط Google.',
+      carOnMap: 'السيارة على الخريطة', openGoogle: 'افتح في خرائط Google' },
     near: {
       title: 'السائقون لهذا الحجز', online: 'متصل', onTrip: 'في رحلة', offline: 'غير متصل',
       from: '{km} كم من نقطة الانطلاق', seen: 'آخر موقع {ago}', noLoc: 'لا يوجد موقع بعد (يرسله التطبيق أثناء الرحلات)',

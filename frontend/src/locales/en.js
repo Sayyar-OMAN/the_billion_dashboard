@@ -155,6 +155,8 @@ export default {
     "filter": "Filter by ref, customer, flight…"
   },
   "drawer": {
+    "receipt": "Receipt PDF",
+    "invoice": "Invoice PDF",
     "trip": "Trip",
     "customer": "Customer",
     "payment": "Payment",

@@ -99,3 +99,4 @@
 .rowacts { display: inline-flex; gap: 2px; vertical-align: middle; }
 .stmonth { display: flex; align-items: center; gap: 8px; margin-inline-start: auto; font-size: 13px; color: var(--mute); }
 .stmonth input { height: 34px; padding: 0 10px; border: 1px solid var(--line, #e3e5e9); border-radius: 8px; background: var(--paper, #fff); color: var(--ink); font: inherit; }
+.dr__pdf { justify-self: start; }

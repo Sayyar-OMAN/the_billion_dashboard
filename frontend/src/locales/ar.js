@@ -155,6 +155,8 @@ export default {
     "filter": "ابحث برقم الحجز أو العميل أو الرحلة…"
   },
   "drawer": {
+    "receipt": "إيصال الدفع PDF",
+    "invoice": "الفاتورة PDF",
     "trip": "الرحلة",
     "customer": "العميل",
     "payment": "الدفع",

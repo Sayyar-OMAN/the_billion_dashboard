@@ -11,8 +11,9 @@ const STEPS = ['accepted', 'on_way', 'arrived', 'on_board', 'completed'];
 const mapUrl = g => g.url || `https://www.google.com/maps?q=${g.lat},${g.lng}`;
 
 export default function BookingDrawer() {
-  const { t, day, time, omr, initials, serviceLabel } = useI18n();
-  const { drawerRef, drawerTick, closeBooking, toast, reloadWith, confirm } = useApp();
+  const { t, lang, day, time, omr, initials, serviceLabel } = useI18n();
+  const { drawerRef, drawerTick, closeBooking, toast, reloadWith, confirm, config } = useApp();
+  const site = String(config?.websiteUrl || '').replace(/\/+$/, '');
   const [data, setData] = useState(null);
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState('');
@@ -144,6 +145,7 @@ export default function BookingDrawer() {
                 {b.refund ? <div><span>{t('payments.refund')}</span><span className="mono">{omr(b.refund)}</span></div> : null}
                 <div className="total"><span>{t('col.amount')}</span><strong className="mono">OMR {omr(b.amount)}</strong></div>
               </div>
+              {site ? <a className="btn btn--line btn--sm dr__pdf" href={site + '/api/pay/' + enc(b.ref) + '/receipt.pdf?lang=' + lang} target="_blank" rel="noopener"><Icon name="file-text" size={14} />{t(b.payStatus === 'paid' ? 'drawer.receipt' : 'drawer.invoice')}</a> : null}
             </section>
 
             {!done ? (

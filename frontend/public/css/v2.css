@@ -108,3 +108,7 @@
 .dstat--on_trip { color: #8A6A3E; } .dstat--on_trip::before { background: #B39670; }
 .dstat--off { color: var(--mute); }
 .drv-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+/* dispatch: the map and the drivers stay in view while the bookings list scrolls (two columns only) */
+@media (min-width: 961px) {
+  .dispatch__right { position: sticky; top: 80px; max-height: calc(100vh - 96px); overflow-y: auto; overscroll-behavior: contain; padding-bottom: 8px; scrollbar-width: thin; }
+}

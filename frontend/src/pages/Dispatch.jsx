@@ -175,7 +175,11 @@ export default function Dispatch() {
             {d.waiting.map((b, i) => (
               <button key={b.ref} type="button" style={{ '--d': i }} data-job={b.ref}
                 className={'job reveal' + (selected?.ref === b.ref ? ' is-selected' : '') + (leaving?.ref === b.ref ? ' is-leaving' : '')}
-                onClick={() => setSelRef(b.ref)}>
+                onClick={() => {
+                  setSelRef(b.ref);
+                  // one column (phone / narrow window): the map sits under the list, so bring it into view
+                  if (window.matchMedia('(max-width: 960px)').matches) document.querySelector('.dispatch__right')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}>
                 <span className="job__head"><span className="eyebrow">{serviceLabel(b)}{b.classId ? <> · {className(b.classId)}</> : null}</span><Pill kind="status" value={b.status} /></span>
                 <ol className="route">
                   <li><span className="dot"></span><span>{b.pickup}</span></li>

@@ -30,4 +30,6 @@ export const get = (url, o) => api('GET', url, undefined, o);
 export const post = (url, body) => api('POST', url, body);
 export const patch = (url, body) => api('PATCH', url, body);
 export const put = (url, body) => api('PUT', url, body);
+/** DELETE goes with an empty JSON body too (the backend refuses changes without one) */
+export const del = (url, body) => api('DELETE', url, body);
 export const enc = encodeURIComponent;

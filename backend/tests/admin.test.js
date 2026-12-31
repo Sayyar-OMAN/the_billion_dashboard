@@ -183,3 +183,98 @@ describe('business accounts', () => {
     expect((await s('post', '/api/accounts', { name: 'X', contact: 'abc' })).body.error).toBe('Please enter a valid mobile');
   });
 });
+
+describe('edit and delete: routes, promotion codes, accounts', () => {
+  test('route: PUT edits every field and keeps live as it is; DELETE removes it; the switch still works', async () => {
+    const { route } = (await s('post', '/api/routes', { to: 'Rustaq', km: 150, hours: 1.6, business: 68, first: 105, van: 90 })).body;
+    expect((await s('patch', `/api/routes/${route.id}`, { live: false })).body.route.live).toBe(false);
+    const e = await s('put', `/api/routes/${route.id}`, { from: 'Seeb', to: 'Rustaq Fort', km: 140, hours: 1.5, business: 70, first: 110, van: 95 });
+    expect(e.status).toBe(200);
+    expect(e.body.route).toMatchObject({ id: route.id, from: 'Seeb', to: 'Rustaq Fort', km: 140, hours: 1.5, live: false, prices: { business: 70, first: 110, van: 95 } });
+    expect((await s('put', `/api/routes/${route.id}`, { to: 'Rustaq', km: 140, business: 70, first: 110, van: 95, live: true })).body.route).toMatchObject({ from: 'Muscat', live: true });
+    expect((await s('patch', `/api/routes/${route.id}`, { live: false })).body.route.live).toBe(false);
+    expect((await s('put', `/api/routes/${route.id}`, { km: 10 })).body.error).toBe('Destination is required');
+    expect((await s('put', '/api/routes/nope', { to: 'X', km: 10, business: 1, first: 1, van: 1 })).body.error).toBe('Route not found');
+    // a DELETE needs a JSON body like every other change (the app sends {})
+    expect((await request(app).delete(`/api/routes/${route.id}`).set('Cookie', cookie)).status).toBe(415);
+    const d = await s('delete', `/api/routes/${route.id}`);
+    expect(d.status).toBe(200);
+    expect(d.body).toEqual({ ok: true, deleted: route.id });
+    expect(await db.one('SELECT id FROM routes WHERE id = ?', [route.id])).toBeNull();
+    expect((await s('get', '/api/routes')).body.r.list.find(x => x.id === route.id)).toBeUndefined();
+    expect((await s('delete', `/api/routes/${route.id}`)).body.error).toBe('Route not found');
+  });
+
+  test('promotion code: PUT edits, keeps paused, renames only while unused; DELETE only while unused', async () => {
+    await db.run("DELETE FROM promos WHERE code IN ('EDITME1', 'EDITME2', 'TAKEN1')");
+    await s('post', '/api/promos', { code: 'EDITME1', kind: 'percent', value: 10 });
+    await s('post', '/api/promos', { code: 'TAKEN1', kind: 'percent', value: 10 });
+    expect((await s('patch', '/api/promos/EDITME1', { live: false })).body.promo.live).toBe(false);
+    const e = await s('put', '/api/promos/EDITME1', { code: 'EDITME1', kind: 'fixed', value: 3, appliesTo: 'city', maxUses: 9, expires: '2027-01-31', note: 'Edited' });
+    expect(e.body.promo).toMatchObject({ code: 'EDITME1', kind: 'fixed', value: 3, appliesTo: 'city', maxUses: 9, expires: '2027-01-31', note: 'Edited', live: false });
+    // rename (cleaned like a new code); the old name is gone
+    expect((await s('put', '/api/promos/EDITME1', { code: 'edit-me 2', kind: 'fixed', value: 3 })).body.promo).toMatchObject({ code: 'EDITME2', live: false });
+    expect(await db.one("SELECT code FROM promos WHERE code = 'EDITME1'")).toBeNull();
+    const taken = await s('put', '/api/promos/EDITME2', { code: 'TAKEN1', kind: 'fixed', value: 3 });
+    expect([taken.status, taken.body.error]).toEqual([409, 'This code already exists']);
+    expect((await s('put', '/api/promos/EDITME2', { code: 'ab', value: 3 })).body.error).toBe('Code must be at least 3 letters or numbers');
+    expect((await s('put', '/api/promos/EDITME2', { kind: 'percent', value: 150 })).body.error).toBe('Percent must be 100 or less');
+    expect((await s('put', '/api/promos/NOPE', { value: 3 })).body.error).toBe('Code not found');
+    expect((await s('patch', '/api/promos/EDITME2', { live: true })).body.promo.live).toBe(true);
+
+    // used once → no rename, no delete; editing the other fields still works
+    await db.run("UPDATE promos SET used = 1 WHERE code = 'EDITME2'");
+    const rn = await s('put', '/api/promos/EDITME2', { code: 'EDITME3', kind: 'fixed', value: 3 });
+    expect([rn.status, rn.body.error]).toEqual([409, 'This code has already been used, so it cannot be renamed. Add a new code instead.']);
+    expect((await s('put', '/api/promos/EDITME2', { code: 'EDITME2', kind: 'fixed', value: 4 })).body.promo).toMatchObject({ value: 4, used: 1, live: true });
+    const del = await s('delete', '/api/promos/EDITME2');
+    expect([del.status, del.body.error]).toEqual([409, 'This code has been used 1 time, so it cannot be deleted. Pause it instead.']);
+    expect((await s('delete', '/api/promos/WELCOME10')).body.error).toBe('This code has been used 37 times, so it cannot be deleted. Pause it instead.');
+
+    // a booking that carries the code counts as a use even when the counter says 0
+    const bk = await db.one("SELECT ref, price FROM bookings WHERE status = 'completed' ORDER BY ref LIMIT 1");
+    try {
+      await db.run('UPDATE bookings SET price = ? WHERE ref = ?', [JSON.stringify({ ...(bk.price || {}), promo: { code: 'TAKEN1', discount: 1 } }), bk.ref]);
+      expect((await s('delete', '/api/promos/TAKEN1')).status).toBe(409);
+      expect((await s('put', '/api/promos/TAKEN1', { code: 'TAKEN2', value: 5 })).status).toBe(409);
+    } finally { await db.run('UPDATE bookings SET price = ? WHERE ref = ?', [db.json(bk.price), bk.ref]); }
+
+    const ok = await s('delete', '/api/promos/TAKEN1');
+    expect(ok.body).toEqual({ ok: true, deleted: 'TAKEN1' });
+    expect(await db.one("SELECT code FROM promos WHERE code = 'TAKEN1'")).toBeNull();
+    expect((await s('delete', '/api/promos/TAKEN1')).body.error).toBe('Code not found');
+    await db.run("DELETE FROM promos WHERE code = 'EDITME2'");
+  });
+
+  test('account: PUT edits (bookers keep their mobile, customer renamed, status kept); DELETE only without bookings', async () => {
+    const { account } = (await s('post', '/api/accounts', { name: 'Edit Me LLC', contact: '+968 2400 5555', booker: 'Front desk', creditLimit: 500 })).body;
+    await db.run('UPDATE accounts SET bookers = ? WHERE id = ?', [JSON.stringify([{ name: 'Front desk', mobile: '+968 9000 0001' }]), account.id]);
+    expect((await s('patch', `/api/accounts/${account.id}`, { live: false })).body.account.status).toBe('paused');
+    const e = await s('put', `/api/accounts/${account.id}`, { name: 'Edited Co SAOC', contact: '+968 2400 6666', email: 'ap@edited.om', billing: 'per_trip', creditLimit: 1500, discount: 12.5, bookers: 'Front desk, Travel desk, front desk' });
+    expect(e.status).toBe(200);
+    expect(e.body.account).toMatchObject({ id: account.id, name: 'Edited Co SAOC', contact: '+968 2400 6666', email: 'ap@edited.om', billing: 'per_trip', creditLimit: 1500, discount: 12.5, status: 'paused',
+      bookers: [{ name: 'Front desk', mobile: '+968 9000 0001' }, { name: 'Travel desk', mobile: '+968 2400 6666' }] });
+    expect((await db.one('SELECT name FROM customers WHERE id = ?', [account.customerId])).name).toBe('Edited Co SAOC');
+    // no bookers field → the list stays
+    expect((await s('put', `/api/accounts/${account.id}`, { name: 'Edited Co SAOC', contact: '+968 2400 6666' })).body.account.bookers).toHaveLength(2);
+    expect((await s('put', `/api/accounts/${account.id}`, { name: 'Edited Co SAOC', contact: '+968 2400 6666', bookers: '' })).body.account.bookers).toEqual([]);
+    expect((await s('patch', `/api/accounts/${account.id}`, { live: true })).body.account.status).toBe('active');
+    expect((await s('put', `/api/accounts/${account.id}`, { contact: '+968 2400 6666' })).body.error).toBe('Company name is required');
+    expect((await s('put', `/api/accounts/${account.id}`, { name: 'X', contact: 'abc' })).body.error).toBe('Please enter a valid mobile');
+    expect((await s('put', `/api/accounts/${account.id}`, { name: 'X', contact: '+968 2400 6666', discount: 101 })).body.error).toBe('Discount must be 100 or less');
+    expect((await s('put', '/api/accounts/nope', { name: 'X', contact: '+968 2400 6666' })).body.error).toBe('Account not found');
+
+    // Oman Air (seed a1) has bookings → refused, still there
+    const n = Number((await db.one("SELECT COUNT(*) AS n FROM bookings WHERE customer_id = 'u3'")).n);
+    expect(n).toBeGreaterThan(0);
+    const refused = await s('delete', '/api/accounts/a1');
+    expect([refused.status, refused.body.error]).toEqual([409, `This account has ${n} booking${n === 1 ? '' : 's'}, so it cannot be deleted. Pause it instead.`]);
+    expect(await db.one("SELECT id FROM accounts WHERE id = 'a1'")).not.toBeNull();
+
+    const d = await s('delete', `/api/accounts/${account.id}`);
+    expect(d.body).toEqual({ ok: true, deleted: account.id });
+    expect(await db.one('SELECT id FROM accounts WHERE id = ?', [account.id])).toBeNull();
+    expect(await db.one('SELECT id FROM customers WHERE id = ?', [account.customerId])).not.toBeNull();
+    expect((await s('delete', `/api/accounts/${account.id}`)).body.error).toBe('Account not found');
+  });
+});

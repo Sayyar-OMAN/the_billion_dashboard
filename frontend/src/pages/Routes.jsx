@@ -1,16 +1,18 @@
 /** pages/routes.ejs + km → class prices / drive time helper (v2.js) */
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import Icon from '../components/Icon.jsx';
 import Kpi from '../components/Kpi.jsx';
 import LiveSwitch from '../components/LiveSwitch.jsx';
 import AddForm from '../components/AddForm.jsx';
+import EditDialog, { EditButton } from '../components/EditDialog.jsx';
 import { useI18n } from '../i18n.jsx';
 import { useApp, usePage } from '../state.jsx';
 import { enc } from '../api.js';
 
-function RouteFields({ transfer, busy }) {
+/** v = the route being edited: its values in the fields, and the prices / time stay as they are when the distance changes */
+function RouteFields({ transfer, busy, v }) {
   const { t, L } = useI18n();
-  const touched = useRef({});
+  const touched = useRef(v ? Object.fromEntries([...transfer.map(c => [c.id, true]), ['hours', true]]) : {});
   const box = useRef(null);
   // distance typed → class prices (km × per-km rate, rounded up) and drive time (95 km/h), unless changed by hand
   const onKm = e => {
@@ -22,14 +24,14 @@ function RouteFields({ transfer, busy }) {
   const touch = name => () => { touched.current[name] = true; };
   return (
     <>
-      <label className="f" ref={box}><span>{t('v2.routes.from')}</span><input name="from" defaultValue="Muscat" required /></label>
-      <label className="f"><span>{t('v2.routes.to')}</span><input name="to" required placeholder="Ibri" /></label>
-      <label className="f"><span>{t('v2.routes.km')}</span><input name="km" type="number" min="1" required dir="ltr" onInput={onKm} /></label>
-      <label className="f"><span>{t('v2.routes.time')}</span><input name="hours" type="number" min="0" step="0.1" dir="ltr" onInput={touch('hours')} /></label>
+      <label className="f" ref={box}><span>{t('v2.routes.from')}</span><input name="from" defaultValue={v ? v.from : 'Muscat'} required /></label>
+      <label className="f"><span>{t('v2.routes.to')}</span><input name="to" required placeholder="Ibri" defaultValue={v?.to} /></label>
+      <label className="f"><span>{t('v2.routes.km')}</span><input name="km" type="number" min="1" required dir="ltr" onInput={onKm} defaultValue={v?.km} /></label>
+      <label className="f"><span>{t('v2.routes.time')}</span><input name="hours" type="number" min="0" step="0.1" dir="ltr" onInput={touch('hours')} defaultValue={v?.hours} /></label>
       {transfer.map(c => (
-        <label key={c.id} className="f"><span>{L(c.name)} (OMR)</span><input name={c.id} type="number" min="0" step="0.5" required dir="ltr" onInput={touch(c.id)} /></label>
+        <label key={c.id} className="f"><span>{L(c.name)} (OMR)</span><input name={c.id} type="number" min="0" step="0.5" required dir="ltr" onInput={touch(c.id)} defaultValue={v ? (v.prices || {})[c.id] ?? '' : undefined} /></label>
       ))}
-      <div className="f f--end"><button className={'btn btn--ink' + (busy ? ' is-busy' : '')} type="submit"><Icon name="plus" size={16} /><span>{t('v2.routes.add')}</span></button></div>
+      {v ? null : <div className="f f--end"><button className={'btn btn--ink' + (busy ? ' is-busy' : '')} type="submit"><Icon name="plus" size={16} /><span>{t('v2.routes.add')}</span></button></div>}
     </>
   );
 }
@@ -38,6 +40,7 @@ export default function Routes() {
   const { t, L, omr, omr0, dir } = useI18n();
   const { pricing } = useApp();
   const { data } = usePage('/api/routes');
+  const [edit, setEdit] = useState(null);
   if (!data || !pricing) return null;
   const r = data.r;
   const transfer = pricing.transfer;
@@ -56,7 +59,7 @@ export default function Routes() {
           <table className="tbl">
             <thead><tr><th>{t('v2.routes.route')}</th><th className="num">{t('v2.routes.km')}</th><th className="num">{t('v2.routes.time')}</th>
               {transfer.map(c => <th key={c.id} className="num">{L(c.name)}</th>)}
-              <th className="num">{t('v2.routes.trips')}</th><th>{t('pricing.state')}</th></tr></thead>
+              <th className="num">{t('v2.routes.trips')}</th><th>{t('pricing.state')}</th><th></th></tr></thead>
             <tbody>
               {r.list.map(x => (
                 <tr key={x.id}>
@@ -66,6 +69,7 @@ export default function Routes() {
                   {transfer.map(c => <td key={c.id} className="num mono">{omr((x.prices || {})[c.id] || 0)}</td>)}
                   <td className="num mono">{x.trips}</td>
                   <td><LiveSwitch url={'/api/routes/' + enc(x.id)} checked={x.live} on={t('pricing.liveOn')} off={t('pricing.paused')} /></td>
+                  <td className="num"><EditButton onClick={() => setEdit(x)} /></td>
                 </tr>
               ))}
             </tbody>
@@ -78,6 +82,13 @@ export default function Routes() {
         <AddForm url="/api/routes">{busy => <RouteFields transfer={transfer} busy={busy} />}</AddForm>
         <p className="muted small mt8">{t('v2.routes.hint')}</p>
       </section>
+
+      {edit ? (
+        <EditDialog key={edit.id} title={t('v2.routes.editTitle')} url={'/api/routes/' + enc(edit.id)} onClose={() => setEdit(null)}
+          confirmDelete={t('v2.routes.confirmDelete', { route: `${edit.from} ${dir === 'rtl' ? '←' : '→'} ${edit.to}` })}>
+          <RouteFields transfer={transfer} v={edit} />
+        </EditDialog>
+      ) : null}
     </>
   );
 }

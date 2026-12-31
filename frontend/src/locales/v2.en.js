@@ -124,7 +124,9 @@ export default {
     "from": "From",
     "to": "To",
     "add": "Add route",
-    "hint": "Tip: enter the distance and the class prices fill in from the per-km rates in Services & pricing. You can change them before saving."
+    "hint": "Tip: enter the distance and the class prices fill in from the per-km rates in Services & pricing. You can change them before saving.",
+    "editTitle": "Edit route",
+    "confirmDelete": "Delete the route {route}? It will no longer show on the website or in the app."
   },
   "promos": {
     "title": "Promotion codes",
@@ -151,10 +153,15 @@ export default {
       "expired": "Expired",
       "full": "Used up"
     },
-    "hint": "The website and apps check a code with GET /api/public/promo/CODE?service=transfer&amount=32"
+    "hint": "The website and apps check a code with GET /api/public/promo/CODE?service=transfer&amount=32",
+    "editTitle": "Edit code",
+    "confirmDelete": "Delete the code {code}? Customers will no longer be able to use it.",
+    "usedNote": "This code has been used {n} times, so it cannot be renamed or deleted (bookings and invoices show it). You can pause it instead."
   },
   "accounts": {
     "title": "Business accounts",
+    "statement": "Statement PDF",
+    "statementMonth": "Statement month",
     "sub": "Companies that book for their staff and guests, billed monthly.",
     "kAccounts": "Accounts",
     "kActive": "{n} active",
@@ -174,6 +181,15 @@ export default {
     "per_trip": "Per trip",
     "active": "Active",
     "paused": "Paused",
-    "add": "Add account"
+    "add": "Add account",
+    "editTitle": "Edit account",
+    "bookersList": "Bookers (separate names with commas)",
+    "confirmDelete": "Delete the account {name}? The company stays in Customers.",
+    "tripsNote": "This account has {n} trips, so it cannot be deleted (its history and invoices must stay correct). You can pause it instead."
+  },
+  "edit": {
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleted": "Deleted"
   }
 };

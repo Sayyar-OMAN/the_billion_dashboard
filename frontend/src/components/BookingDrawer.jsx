@@ -177,6 +177,32 @@ export default function BookingDrawer() {
               {site ? <a className="btn btn--line btn--sm dr__pdf" href={site + '/api/pay/' + enc(b.ref) + '/receipt.pdf?lang=' + lang} target="_blank" rel="noopener"><Icon name="file-text" size={14} />{t(b.payStatus === 'paid' ? 'drawer.receipt' : 'drawer.invoice')}</a> : null}
             </section>
 
+            <section className="dr__sec" data-notices>
+              <h3>{t('drawer.messages')}</h3>
+              {data.notices?.length ? (
+                <ul className="notices">
+                  {data.notices.map((n, i) => {
+                    const r = n.result || {};
+                    const chans = ['email', 'push', 'whatsapp'].filter(k => r[k] && r[k] !== 'no template');
+                    const word = v => { const k = String(v).startsWith('sent') ? 'sent' : ['no device', 'not set up', 'no address', 'dry-run', 'device gone'].includes(v) ? (v === 'device gone' ? 'no device' : v) : 'failed'; return t('drawer.res.' + k); };
+                    return (
+                      <li key={i} className={r.skipped ? 'is-skipped' : ''}>
+                        <div className="notices__what">
+                          <strong>{t('drawer.ev.' + n.event)}</strong>
+                          <span className="muted">{n.to === 'customer' ? t('drawer.msgCustomer') : `${t('drawer.msgDriver')}${n.driver ? ' · ' + n.driver : ''}`} · {day(n.at)} {time(n.at)}</span>
+                        </div>
+                        <div className="notices__how">
+                          {r.skipped ? <span className="muted">{t('drawer.res.skipped')}</span> : chans.map(k => (
+                            <span key={k} className={'nchip ' + (String(r[k]).startsWith('sent') || r[k] === 'dry-run' ? 'nchip--ok' : 'nchip--off')} title={String(r[k])}>{t('drawer.ch.' + k)}: {word(r[k])}</span>
+                          ))}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              ) : <p className="muted">{t('drawer.noMessages')}</p>}
+            </section>
+
             {!done ? (
               <div className="dr__actions">
                 {b.status !== 'on_way' && (b.driver || !b.needsDriver) ? (

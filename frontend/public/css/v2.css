@@ -122,3 +122,14 @@
 .near.is-blocked { opacity: .62; }
 .near .blocked-note { display: block; color: #B3261E; font-weight: 500; margin-top: 2px; }
 .near [data-assign-driver]:disabled { cursor: not-allowed; opacity: .5; }
+
+/* booking drawer: messages sent to the passenger / chauffeur */
+.notices { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.notices li { display: grid; gap: 4px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
+.notices li.is-skipped { opacity: .6; }
+.notices__what { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; font-size: 13px; }
+.notices__what .muted { font-size: 12px; }
+.notices__how { display: flex; flex-wrap: wrap; gap: 6px; font-size: 12px; }
+.nchip { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 999px; background: #f1f1ee; color: #555; white-space: nowrap; }
+.nchip--ok { background: #e7f4ea; color: #1d6b34; }
+.nchip--off { background: #f6ecea; color: #8a3b2e; }

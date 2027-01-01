@@ -38,13 +38,20 @@ async function list({ tab, q }) {
   return { tab, list: items, counts };
 }
 
-/** → { b, drivers, car } or null */
+/** messages sent about a booking (website backend, services/notices.service.js): who, what, and how it went per channel */
+async function noticesOf(ref) {
+  const list = await db.q(`SELECT n.event, n.target, n.result, COALESCE(n.sent_at, n.created_at) at, d.name driver FROM notices n
+    LEFT JOIN drivers d ON n.target LIKE 'driver:%' AND d.id = SUBSTRING(n.target, 8) WHERE n.ref = ? ORDER BY n.id`, [ref]);
+  return list.map(n => ({ event: n.event.split(':')[0], to: n.target === 'customer' ? 'customer' : 'driver', driver: n.driver || undefined, result: n.result || {}, at: n.at }));
+}
+
+/** → { b, drivers, car, notices } or null */
 async function detail(ref) {
   const [P, row] = await Promise.all([loadPeople(), db.one('SELECT * FROM bookings WHERE ref = ?', [ref])]);
   const b = rows.booking(row);
   if (!b) return null;
   const eb = enrichWith(P)(b);
-  return { b: eb, drivers: (await dispatch(P)).drivers, car: eb.driver ? P.car.get(eb.driver.carId) || null : null };
+  return { b: eb, drivers: (await dispatch(P)).drivers, car: eb.driver ? P.car.get(eb.driver.carId) || null : null, notices: await noticesOf(ref) };
 }
 
 const setStatus = (ref, status) => db.tx(c => trips.setStatus(c, ref, status));

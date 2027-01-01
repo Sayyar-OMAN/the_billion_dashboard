@@ -295,3 +295,30 @@ CREATE TABLE IF NOT EXISTS otp_codes (
   KEY ix_otp_customer (customer_id, purpose, created_at),
   CONSTRAINT fk_otp_customer FOREIGN KEY (customer_id) REFERENCES customers(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Phones that get push notifications (Firebase Cloud Messaging): registered by the passenger and driver apps after
+-- sign-in. One token belongs to one person at a time (signing in as someone else on the same phone moves it).
+CREATE TABLE IF NOT EXISTS devices (
+  token VARCHAR(255) PRIMARY KEY,
+  owner ENUM('rider','driver') NOT NULL,
+  owner_id VARCHAR(40) NOT NULL,
+  platform VARCHAR(10) NOT NULL DEFAULT '',
+  lang ENUM('en','ar') NOT NULL DEFAULT 'en',
+  updated_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+  KEY ix_device_owner (owner, owner_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Messages sent about a booking (written by the website backend's message sender, shown in the booking drawer).
+-- One row per booking + event + person, so nothing is ever sent twice. event: booked | driver:<driver id> | on_way |
+-- arrived | completed | cancelled (passenger) · offer | assigned | removed | cancelled (driver). result: per channel.
+CREATE TABLE IF NOT EXISTS notices (
+  id BIGINT AUTO_INCREMENT PRIMARY KEY,
+  ref VARCHAR(16) NOT NULL,
+  event VARCHAR(60) NOT NULL,
+  target VARCHAR(50) NOT NULL,      -- 'customer' or 'driver:<id>'
+  result JSON NULL,                 -- {"email": "sent", "push": "no device", "whatsapp": "not set up"} / {"skipped": "..."}
+  created_at DATETIME(3) NOT NULL DEFAULT CURRENT_TIMESTAMP(3),
+  sent_at DATETIME(3) NULL,
+  UNIQUE KEY uq_notice (ref, event, target),
+  KEY ix_notice_created (created_at)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

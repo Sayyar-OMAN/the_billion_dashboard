@@ -55,7 +55,7 @@ if (RESET && !/_test_staging$/.test(NAME) && !process.argv.includes('--yes-wipe-
   console.log('[db] Tables ready');
 
   if (RESET) {
-    const tables = ['booking_declines', 'payments', 'driver_documents', 'accounts', 'bookings', 'drivers', 'cars', 'customers',
+    const tables = ['notices', 'devices', 'booking_declines', 'payments', 'driver_documents', 'accounts', 'bookings', 'drivers', 'cars', 'customers',
       'payouts', 'messages', 'activity', 'routes', 'promos', 'transfer_classes', 'rental_cars', 'airport_services', 'users', 'meta'];
     await admin.query('SET FOREIGN_KEY_CHECKS = 0');
     for (const t of tables) await admin.query(`DELETE FROM \`${t}\``);

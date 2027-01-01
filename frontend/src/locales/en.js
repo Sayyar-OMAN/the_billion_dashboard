@@ -161,7 +161,7 @@ export default {
     "msgDriver": "Chauffeur",
     "ev": {"booked": "Booking confirmed", "driver": "Chauffeur details", "on_way": "On the way", "arrived": "Arrived", "completed": "Thank you + receipt", "cancelled": "Cancelled", "offer": "New job offer", "assigned": "Job given", "removed": "Job taken away"},
     "ch": {"email": "Email", "push": "App", "whatsapp": "WhatsApp"},
-    "res": {"sent": "sent", "no device": "no app", "not set up": "not set up", "no template": "—", "no address": "no email", "skipped": "not sent (older)", "failed": "failed", "dry-run": "test"},
+    "res": {"sent": "sent", "no device": "no app", "not set up": "not set up", "no template": "—", "no address": "no email", "skipped": "not sent (older)", "failed": "failed", "accepted": "not needed (he accepted it in the app)", "closed": "not sent (account closed)", "dry-run": "test"},
     "receipt": "Receipt PDF",
     "invoice": "Invoice PDF",
     "trip": "Trip",

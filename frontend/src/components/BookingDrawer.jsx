@@ -192,7 +192,7 @@ export default function BookingDrawer() {
                           <span className="muted">{n.to === 'customer' ? t('drawer.msgCustomer') : `${t('drawer.msgDriver')}${n.driver ? ' · ' + n.driver : ''}`} · {day(n.at)} {time(n.at)}</span>
                         </div>
                         <div className="notices__how">
-                          {r.skipped ? <span className="muted">{t('drawer.res.skipped')}</span> : chans.map(k => (
+                          {r.skipped ? <span className="muted">{t('drawer.res.' + (r.skipped === 'accepted in the app' ? 'accepted' : r.skipped === 'account closed' ? 'closed' : 'skipped'))}</span> : chans.map(k => (
                             <span key={k} className={'nchip ' + (String(r[k]).startsWith('sent') || r[k] === 'dry-run' ? 'nchip--ok' : 'nchip--off')} title={String(r[k])}>{t('drawer.ch.' + k)}: {word(r[k])}</span>
                           ))}
                         </div>

@@ -161,7 +161,7 @@ export default {
     "msgDriver": "السائق",
     "ev": {"booked": "تأكيد الحجز", "driver": "بيانات السائق", "on_way": "في الطريق", "arrived": "وصل السائق", "completed": "شكر + الإيصال", "cancelled": "إلغاء", "offer": "عرض رحلة جديدة", "assigned": "تعيين رحلة", "removed": "سحب الرحلة"},
     "ch": {"email": "الإيميل", "push": "التطبيق", "whatsapp": "واتساب"},
-    "res": {"sent": "أُرسل", "no device": "لا يوجد تطبيق", "not set up": "غير مفعّل", "no template": "—", "no address": "لا يوجد إيميل", "skipped": "لم يُرسل (قديم)", "failed": "فشل", "dry-run": "تجربة"},
+    "res": {"sent": "أُرسل", "no device": "لا يوجد تطبيق", "not set up": "غير مفعّل", "no template": "—", "no address": "لا يوجد إيميل", "skipped": "لم يُرسل (قديم)", "failed": "فشل", "accepted": "لا حاجة (قبلها بنفسه من التطبيق)", "closed": "لم يُرسل (الحساب مغلق)", "dry-run": "تجربة"},
     "receipt": "إيصال الدفع PDF",
     "invoice": "الفاتورة PDF",
     "trip": "الرحلة",
